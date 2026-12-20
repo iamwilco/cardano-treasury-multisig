@@ -749,7 +749,7 @@
     <div class="hero-meta">
       <span><strong>CIP-1694</strong> payout readiness verifier</span>
       <span><strong>Bech32</strong> native-script decoder</span>
-      <span><strong>100% client-side</strong> · read-only Koios · MIT open source</span>
+      <span><strong>Zero custody</strong> · read-only Koios · MIT open source</span>
     </div>
   </div>
 </section>
@@ -760,7 +760,7 @@
   <section id="view-verify" class="view active">
     <div class="sec-head no-print">
       <h2><span class="sec-num">§1</span> Live On-Chain Verification</h2>
-      <span class="sec-note">No wallet connection · Direct read-only Koios REST queries</span>
+      <span class="sec-note">No wallet connection · Read-only Koios REST lookup</span>
     </div>
 
     <div class="sheet no-print">
@@ -987,7 +987,7 @@
       <p>Export both Mesh's <code>&lt;wallet&gt;-wallet-backup.json</code> and this tool's decoded Recovery Kit JSON. If any single web frontend is offline, reconstruct the identical multisig in <strong>Eternl</strong>, <strong>BroClan</strong>, <strong>Mesh Import Wallet</strong> (<code>Upload JSON</code> / <code>Paste CBOR</code> / CIP-0146 on-chain discovery), or <strong><code>cardano-cli</code></strong>.</p>
 
       <h3>4. Privacy &amp; CLI Verification</h3>
-      <p>All browser checks query public read-only Koios endpoints directly (<code>api.koios.rest</code> / <code>preprod.koios.rest</code>). Zero wallet connections, zero trackers, zero server logs. Run the identical 7-gate audit from any terminal with Node.js 18+:</p>
+      <p>Browser checks query public read-only Koios endpoints (<code>api.koios.rest</code> / <code>preprod.koios.rest</code>) through a stateless, open-source pass-through (<code>web/api/koios.js</code>) that handles Koios POST CORS headers with zero storage and zero logs. Zero wallet connections, zero trackers. Run the identical 7-gate audit directly from any terminal with Node.js 18+:</p>
       <pre><code>node verify-multisig.mjs \
   --stake stake1u... \
   --script ./wallet-backup.json \
@@ -1000,7 +1000,7 @@
 </main>
 
 <footer class="site-footer no-print">
-  <div>100% client-side · Read-only Koios API · Zero custody · MIT Open Source</div>
+  <div>Zero custody · Stateless Koios proxy · No trackers · MIT Open Source</div>
   <div style="display:flex;gap:18px;flex-wrap:wrap;">
     <a href="https://cardanodefi.io" target="_blank" rel="noopener">cardanodefi.io</a>
     <a href="https://github.com/iamwilco/cardano-treasury-multisig" target="_blank" rel="noopener">GitHub</a>
@@ -1044,6 +1044,26 @@
     mainnet: "https://api.koios.rest/api/v1",
     preprod: "https://preprod.koios.rest/api/v1"
   };
+
+  async function queryKoios(net, ep, bodyObj) {
+    const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+    const url = isHttp
+      ? `/api/koios?net=${encodeURIComponent(net)}&ep=${encodeURIComponent(ep)}`
+      : `${KOIOS[net]}/${ep}${ep === "account_list" ? "?limit=3" : ""}`;
+    const opts = bodyObj
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(bodyObj)
+        }
+      : { method: "GET", headers: { Accept: "application/json" } };
+    const res = await fetch(url, opts);
+    if (!res.ok) {
+      const detail = await res.text().catch(() => "");
+      throw new Error(`Koios /${ep} HTTP ${res.status}${detail ? ": " + detail.slice(0, 120) : ""}`);
+    }
+    return res.json();
+  }
 
   // ---------------- THEME ----------------
   const THEME_KEY = "cardanodefi_multisig_theme";
@@ -1304,13 +1324,7 @@
     try {
       let paymentAda = null;
       if (addr && addrOk) {
-        const aRes = await fetch(`${KOIOS[net]}/address_info`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ _addresses: [addr] })
-        });
-        if (!aRes.ok) throw new Error(`Koios /address_info HTTP ${aRes.status}`);
-        const aData = await aRes.json();
+        const aData = await queryKoios(net, "address_info", { _addresses: [addr] });
         if (aData && aData[0]) {
           paymentAda = Number(aData[0].balance || 0) / 1e6;
           if (!stake && aData[0].stake_address) {
@@ -1322,13 +1336,7 @@
 
       let acc = null;
       if (stake && stake.startsWith(expStake) && !bech32Decode(stake).error) {
-        const res = await fetch(`${KOIOS[net]}/account_info`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ _stake_addresses: [stake] })
-        });
-        if (!res.ok) throw new Error(`Koios /account_info HTTP ${res.status}`);
-        const data = await res.json();
+        const data = await queryKoios(net, "account_info", { _stake_addresses: [stake] });
         acc = data && data[0] ? data[0] : null;
       }
 
@@ -1414,7 +1422,10 @@
       btnPrint.style.display = "inline-flex";
       elStatus.textContent = "Verification complete.";
     } catch (err) {
-      elStatus.textContent = "Koios request failed: " + err.message;
+      const hint = window.location.protocol === "file:"
+        ? " (Opened via file:// — Koios blocks browser POST CORS locally; use the hosted site or `node verify-multisig.mjs`.)"
+        : "";
+      elStatus.textContent = "Koios request failed: " + err.message + hint;
     } finally {
       btnVerify.disabled = false;
     }
@@ -1427,8 +1438,7 @@
   document.getElementById("btn-example").addEventListener("click", async () => {
     elStatus.textContent = "Fetching a live registered Mainnet stake address from Koios...";
     try {
-      const res = await fetch(`${KOIOS.mainnet}/account_list?limit=3`);
-      const data = await res.json();
+      const data = await queryKoios("mainnet", "account_list", null);
       if (data && data[0] && data[0].stake_address) {
         elNet.value = "mainnet";
         elStake.value = data[0].stake_address;
