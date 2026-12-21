@@ -54,11 +54,9 @@ header{height:86px;gap:24px;font-size:14px;font-weight:510}
 nav{gap:clamp(24px,3vw,52px)}
 nav a{color:var(--muted);gap:8px;white-space:nowrap;height:56px;font-size:14px;font-weight:520}
 nav a[aria-current]{color:var(--blue);box-shadow:inset 0 -2.5px}
-nav .services{margin-left:auto;font-weight:450}
 main{padding:36px 0 54px;min-height:68vh}
 footer{border-top:1px solid var(--rule);gap:20px;font-size:13px;padding-block:22px 34px;color:var(--muted);flex-wrap:wrap}
 footer span{margin-right:auto}
-.footer-services{display:none}
 .spread{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(360px,1fr)}
 .spread>:first-child{padding-right:var(--pad);min-width:0}
 .spread>aside{border-left:1px solid var(--rule);padding-left:var(--pad);min-width:0}
@@ -229,8 +227,6 @@ dialog a{color:var(--blue)}
   #r-metrics{grid-template-columns:1fr 1fr;gap:18px}
   #r-metrics>div:first-child{grid-column:1/-1}
   .phase-bar:not(:first-child){margin-top:26px}
-  nav .services{display:none}
-  .footer-services{display:block}
 }
 @media(max-width:720px){
   .wrap{width:calc(100% - clamp(32px,10vw,60px))}
