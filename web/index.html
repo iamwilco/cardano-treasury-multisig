@@ -1,1792 +1,281 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cardano Treasury Multisig — CIP-1694 Verification &amp; Setup Toolkit</title>
-<meta name="description" content="Verify CIP-1694 stake registration, decode Bech32 native scripts, and deploy Cardano treasury multisig wallets safely on Mesh. 100% client-side, MIT open source.">
-<link rel="canonical" href="https://multisig.cardanodefi.io/">
-
-<!-- OpenGraph / X / Discord Share Card -->
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="cardanodefi.io">
-<meta property="og:url" content="https://multisig.cardanodefi.io/">
-<meta property="og:title" content="Cardano Treasury Multisig Toolkit — CIP-1694 Verifier &amp; Setup Guide">
-<meta property="og:description" content="Verify CIP-1694 stake registration, auto-decode Bech32 native scripts, and deploy treasury multisig wallets safely on Mesh. Zero custody, MIT open source.">
-<meta property="og:image" content="https://multisig.cardanodefi.io/og-card.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Cardano Treasury Multisig Toolkit">
-<meta name="twitter:description" content="Live CIP-1694 stake verifier, Bech32 native-script builder, and Mesh setup guide for Cardano treasury proposers &amp; DReps.">
-<meta name="twitter:image" content="https://multisig.cardanodefi.io/og-card.png">
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --paper: #E9EDF1;
-    --sheet: #F7F9FB;
-    --sheet-alt: #EEF2F6;
-    --ink: #0B1630;
-    --ink-soft: #26334D;
-    --muted: #556078;
-    --rule: #C5CDD8;
-    --grid: #DDE3EA;
-    --cobalt: #2340E8;
-    --cobalt-wash: rgba(35, 64, 232, 0.10);
-    --up: #0A8A54;
-    --up-wash: rgba(10, 138, 84, 0.11);
-    --down: #C9362C;
-    --down-wash: rgba(201, 54, 44, 0.10);
-    --warn: #B4690E;
-    --warn-wash: rgba(180, 105, 14, 0.11);
-    --code-bg: #0B1630;
-    --code-ink: #E4E9F2;
-    --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
-    --body: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-
-  [data-theme="dark"] {
-    --paper: #070D1C;
-    --sheet: #0E1830;
-    --sheet-alt: #12203E;
-    --ink: #E4E9F2;
-    --ink-soft: #C6D0E3;
-    --muted: #8D99B2;
-    --rule: #22304F;
-    --grid: #1A2744;
-    --cobalt: #6F86FF;
-    --cobalt-wash: rgba(111, 134, 255, 0.16);
-    --up: #3CCF7A;
-    --up-wash: rgba(60, 207, 122, 0.13);
-    --down: #FF7A6B;
-    --down-wash: rgba(255, 122, 107, 0.13);
-    --warn: #F0A938;
-    --warn-wash: rgba(240, 169, 56, 0.13);
-    --code-bg: #050914;
-    --code-ink: #E4E9F2;
-  }
-
-  * { box-sizing: border-box; }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--body);
-    font-size: 15.5px;
-    line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  /* 2px top accent bar (cardanodefi.io signature) */
-  .accentbar {
-    height: 2px;
-    background: var(--rule);
-    position: sticky;
-    top: 0;
-    z-index: 40;
-  }
-  .accentbar-fill {
-    height: 100%;
-    width: 68%;
-    background: var(--cobalt);
-  }
-
-  /* Header */
-  header.site-header {
-    border-bottom: 1px solid var(--rule);
-    background: var(--paper);
-    position: sticky;
-    top: 2px;
-    z-index: 30;
-  }
-  .header-inner {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 13px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  .mark {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--ink);
-    text-decoration: none;
-    font-family: var(--mono);
-    font-size: 14.5px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-  }
-  .mark-sub {
-    color: var(--muted);
-    font-weight: 400;
-  }
-  .header-right {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  /* Segmented controls (exact cardanodefi.io .seg grammar) */
-  .seg {
-    display: inline-flex;
-    border: 1px solid var(--rule);
-    background: transparent;
-  }
-  .seg button {
-    appearance: none;
-    background: transparent;
-    color: var(--muted);
-    border: 0;
-    border-left: 1px solid var(--rule);
-    padding: 6px 12px;
-    font-family: var(--mono);
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.12s ease, background 0.12s ease;
-  }
-  .seg button:first-child { border-left: 0; }
-  .seg button:hover { color: var(--ink); background: var(--cobalt-wash); }
-  .seg button[aria-pressed="true"],
-  .seg button.active {
-    background: var(--ink);
-    color: var(--paper);
-  }
-  .seg button:focus-visible { outline: 2px solid var(--cobalt); outline-offset: -2px; border-radius: 2px; }
-
-  .hdr-btn {
-    appearance: none;
-    background: transparent;
-    color: var(--ink);
-    border: 1px solid var(--rule);
-    padding: 6px 12px;
-    font-family: var(--mono);
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .hdr-btn:hover { border-color: var(--cobalt); color: var(--cobalt); }
-
-  /* Hero strip */
-  .hero {
-    position: relative;
-    overflow: hidden;
-    border-bottom: 1px solid var(--rule);
-  }
-  .hero-inner {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 36px 24px 28px 24px;
-    position: relative;
-    z-index: 2;
-  }
-  .rosette {
-    position: absolute;
-    right: -40px;
-    top: -120px;
-    width: 480px;
-    height: 480px;
-    pointer-events: none;
-    opacity: 0.28;
-    z-index: 1;
-  }
-  .hero h1 {
-    margin: 0;
-    font-family: var(--display);
-    font-weight: 900;
-    font-size: clamp(46px, 6.2vw, 76px);
-    line-height: 0.94;
-    text-transform: uppercase;
-    letter-spacing: 0.015em;
-  }
-  .hero h1 .hl { color: var(--cobalt); }
-  .hero-meta {
-    margin-top: 12px;
-    font-family: var(--mono);
-    font-size: 12.5px;
-    color: var(--muted);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 20px;
-  }
-  .hero-meta strong { color: var(--ink); font-weight: 500; }
-
-  /* Main container */
-  .wrap {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 28px 24px 64px 24px;
-  }
-  .view { display: none; }
-  .view.active { display: block; }
-
-  /* Editorial section header (§1 VERIFY) */
-  .sec-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 16px;
-    flex-wrap: wrap;
-    border-bottom: 2px solid var(--ink);
-    padding-bottom: 8px;
-    margin-bottom: 20px;
-  }
-  .sec-head h2 {
-    margin: 0;
-    font-family: var(--display);
-    font-size: 32px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    line-height: 1;
-    display: inline-flex;
-    align-items: baseline;
-    gap: 10px;
-  }
-  .sec-num {
-    font-family: var(--mono);
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--muted);
-  }
-  .sec-note {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  /* Sheet / Card (0px radius, 1px hairline) */
-  .sheet {
-    background: var(--sheet);
-    border: 1px solid var(--rule);
-    padding: 22px 24px;
-    margin-bottom: 20px;
-  }
-  .sheet h3 {
-    margin: 0 0 8px 0;
-    font-family: var(--body);
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .sheet-sub {
-    margin: 0 0 18px 0;
-    font-size: 14px;
-    color: var(--muted);
-  }
-
-  /* Grid helpers */
-  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  @media (max-width: 780px) {
-    .grid-2, .grid-3 { grid-template-columns: 1fr; }
-    .header-inner, .hero-inner, .wrap { padding-left: 16px; padding-right: 16px; }
-    .sheet { padding: 16px; }
-  }
-
-  /* Inputs */
-  label.fld {
-    display: block;
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-    margin-bottom: 6px;
-  }
-  input[type="text"], input[type="number"], select, textarea {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--rule);
-    border-radius: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--body);
-    font-size: 14px;
-  }
-  input.mono, textarea.mono { font-family: var(--mono); font-size: 12.5px; }
-  input:focus, select:focus, textarea:focus {
-    outline: 1px solid var(--cobalt);
-    border-color: var(--cobalt);
-  }
-  .file-box {
-    border: 1px dashed var(--rule);
-    background: var(--paper);
-    padding: 8px 10px;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .file-box input[type="file"] { width: 100%; font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
-
-  /* Buttons */
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-top: 18px;
-  }
-  .btn {
-    appearance: none;
-    border-radius: 0;
-    padding: 9px 16px;
-    font-family: var(--mono);
-    font-size: 12.5px;
-    font-weight: 500;
-    cursor: pointer;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    border: 1px solid var(--rule);
-    background: transparent;
-    color: var(--ink);
-    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-  }
-  .btn:hover { border-color: var(--ink); background: var(--sheet-alt); }
-  .btn-primary {
-    background: var(--ink);
-    color: var(--paper);
-    border-color: var(--ink);
-  }
-  .btn-primary:hover {
-    background: var(--cobalt);
-    border-color: var(--cobalt);
-    color: #fff;
-  }
-  .btn-primary:disabled { opacity: 0.55; cursor: wait; }
-  .btn-cobalt {
-    background: var(--cobalt);
-    color: #fff;
-    border-color: var(--cobalt);
-  }
-  .btn-cobalt:hover { opacity: 0.9; }
-  .status-msg { font-family: var(--mono); font-size: 12px; color: var(--muted); }
-
-  /* Stat tile strip (exact cardanodefi.io tile row) */
-  .tile-row {
-    display: grid;
-    grid-template-columns: 1.8fr 1fr 1fr;
-    border: 1px solid var(--rule);
-    background: var(--paper);
-    margin-bottom: 18px;
-  }
-  @media (max-width: 780px) { .tile-row { grid-template-columns: 1fr; } }
-  .tile {
-    padding: 14px 16px;
-    border-left: 1px solid var(--rule);
-  }
-  .tile:first-child { border-left: 0; }
-  @media (max-width: 780px) { .tile { border-left: 0; border-top: 1px solid var(--rule); } .tile:first-child { border-top: 0; } }
-  .tile .k {
-    font-family: var(--mono);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-  }
-  .tile .v {
-    font-family: var(--display);
-    font-size: 34px;
-    font-weight: 800;
-    line-height: 1.05;
-    margin-top: 4px;
-    color: var(--ink);
-  }
-  .tile .v-mono {
-    font-family: var(--mono);
-    font-size: 12px;
-    line-height: 1.45;
-    margin-top: 6px;
-    word-break: break-all;
-    color: var(--ink);
-  }
-
-  /* Tags */
-  .tag {
-    display: inline-block;
-    padding: 2px 7px;
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    border: 1px solid transparent;
-  }
-  .tag-PASS { color: var(--up); background: var(--up-wash); border-color: var(--up); }
-  .tag-WARN { color: var(--warn); background: var(--warn-wash); border-color: var(--warn); }
-  .tag-FAIL { color: var(--down); background: var(--down-wash); border-color: var(--down); }
-  .tag-INFO { color: var(--cobalt); background: var(--cobalt-wash); border-color: var(--cobalt); }
-
-  /* Tables */
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th {
-    text-align: left;
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-    padding: 9px 10px;
-    border-bottom: 1px solid var(--rule);
-  }
-  td {
-    padding: 12px 10px;
-    border-bottom: 1px solid var(--grid);
-    vertical-align: top;
-  }
-  tr:last-child td { border-bottom: 0; }
-  .cell-detail { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; }
-
-  /* Code blocks */
-  pre {
-    background: var(--code-bg);
-    color: var(--code-ink);
-    border: 1px solid var(--rule);
-    padding: 16px;
-    overflow-x: auto;
-    font-family: var(--mono);
-    font-size: 12px;
-    line-height: 1.55;
-    margin: 12px 0 0 0;
-  }
-  code {
-    font-family: var(--mono);
-    font-size: 0.87em;
-    background: var(--sheet-alt);
-    padding: 1px 5px;
-    color: var(--ink);
-  }
-  pre code { background: transparent; padding: 0; color: inherit; }
-
-  /* Notice */
-  .notice {
-    padding: 11px 14px;
-    border-left: 3px solid var(--rule);
-    background: var(--paper);
-    font-size: 13.5px;
-    margin-top: 14px;
-  }
-  .notice-pass { border-left-color: var(--up); background: var(--up-wash); }
-  .notice-warn { border-left-color: var(--warn); background: var(--warn-wash); }
-  .notice-fail { border-left-color: var(--down); background: var(--down-wash); }
-
-  /* Signers rows */
-  .signer-card {
-    border: 1px solid var(--grid);
-    background: var(--paper);
-    padding: 10px 12px;
-    margin-bottom: 10px;
-  }
-  .signer-grid {
-    display: grid;
-    grid-template-columns: 1fr 0.7fr 2fr auto;
-    gap: 8px;
-    align-items: center;
-  }
-  @media (max-width: 780px) { .signer-grid { grid-template-columns: 1fr; } }
-  .signer-decoded {
-    margin-top: 6px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--muted);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    align-items: center;
-  }
-  .rm-btn {
-    background: transparent;
-    border: 1px solid var(--rule);
-    color: var(--muted);
-    padding: 9px 11px;
-    cursor: pointer;
-    font-family: var(--mono);
-  }
-  .rm-btn:hover { color: var(--down); border-color: var(--down); }
-
-  /* Guide checklist + Mesh visual figures */
-  .progress-wrap {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 18px;
-  }
-  .progress-track { flex: 1; height: 4px; background: var(--rule); }
-  .progress-fill { height: 100%; background: var(--cobalt); transition: width 0.2s ease; }
-  .progress-txt { font-family: var(--mono); font-size: 12px; color: var(--ink); white-space: nowrap; }
-
-  .phase-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    border-bottom: 1px solid var(--rule);
-    padding-bottom: 6px;
-    margin: 24px 0 8px 0;
-  }
-  .phase-bar:first-of-type { margin-top: 6px; }
-  .phase-bar h3 { margin: 0; font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
-  .phase-bar span { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
-
-  .step-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 10px 4px;
-    border-bottom: 1px solid var(--grid);
-    cursor: pointer;
-  }
-  .step-row:last-child { border-bottom: 0; }
-  .step-row input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    margin-top: 3px;
-    accent-color: var(--cobalt);
-    flex-shrink: 0;
-    cursor: pointer;
-  }
-  .step-row.done .step-title { text-decoration: line-through; color: var(--muted); }
-  .step-title { font-size: 14.5px; font-weight: 500; color: var(--ink); }
-  .step-note { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-
-  .visual-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 16px;
-    margin-top: 14px;
-  }
-  figure.mesh-fig {
-    margin: 0;
-    border: 1px solid var(--rule);
-    background: var(--paper);
-  }
-  figure.mesh-fig img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-bottom: 1px solid var(--rule);
-  }
-  figure.mesh-fig figcaption {
-    padding: 10px 12px;
-    font-size: 12.5px;
-    color: var(--muted);
-  }
-  figure.mesh-fig figcaption strong {
-    display: block;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--ink);
-    margin-bottom: 3px;
-    text-transform: uppercase;
-  }
-
-  /* Docs prose */
-  .prose h3 {
-    font-family: var(--mono);
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--cobalt);
-    margin: 26px 0 8px 0;
-    padding-top: 16px;
-    border-top: 1px solid var(--rule);
-  }
-  .prose h3:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-  .prose p, .prose li { color: var(--ink-soft); font-size: 14.5px; }
-  .prose p { margin: 0 0 12px 0; }
-  .prose ul, .prose ol { margin: 0 0 14px 0; padding-left: 20px; }
-  .prose li { margin-bottom: 6px; }
-  .prose a { color: var(--cobalt); text-decoration: none; }
-  .prose a:hover { text-decoration: underline; }
-
-  /* Share Modal */
-  .modal-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(5, 9, 20, 0.76);
-    z-index: 100;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    width: 100%;
-    max-width: 560px;
-    background: var(--sheet);
-    border: 1px solid var(--rule);
-    padding: 22px 24px;
-  }
-  .modal-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--rule);
-    padding-bottom: 10px;
-    margin-bottom: 16px;
-  }
-  .modal-head h3 {
-    margin: 0;
-    font-family: var(--mono);
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  .og-preview {
-    border: 1px solid var(--rule);
-    margin-bottom: 14px;
-    background: var(--paper);
-  }
-  .og-preview img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--rule); }
-  .og-preview-meta { padding: 10px 12px; }
-  .og-preview-meta .dom { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-  .og-preview-meta .ttl { font-weight: 600; font-size: 13.5px; margin-top: 2px; }
-
-  /* Footer */
-  footer.site-footer {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 18px 24px 40px 24px;
-    border-top: 1px solid var(--rule);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--muted);
-  }
-  footer a { color: var(--ink-soft); text-decoration: none; }
-  footer a:hover { color: var(--cobalt); text-decoration: underline; }
-
-  /* Print styles (forces clean white PDF certificate) */
-  @media print {
-    :root, [data-theme="dark"] {
-      --paper: #FFFFFF;
-      --sheet: #FFFFFF;
-      --sheet-alt: #F3F4F6;
-      --ink: #0B1630;
-      --ink-soft: #1F2937;
-      --muted: #4B5563;
-      --rule: #CBD5E1;
-      --grid: #E2E8F0;
-      --cobalt: #2340E8;
-      --up: #047857;
-      --down: #B91C1C;
-      --warn: #B45309;
-    }
-    .accentbar, .site-header, .hero, .no-print, .site-footer, .modal-backdrop { display: none !important; }
-    body { background: #fff !important; color: #0B1630 !important; }
-    .wrap { max-width: 100%; padding: 0; }
-    .sheet { border: 0; padding: 0; margin: 0; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Treasury multisig · Cardano DeFi</title>
+  <meta name="description" content="Check a Cardano treasury address for CIP-1694 payout readiness, build native scripts and save a portable recovery kit.">
+  <link rel="canonical" href="https://multisig.cardanodefi.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Cardano DeFi">
+  <meta property="og:url" content="https://multisig.cardanodefi.io/">
+  <meta property="og:title" content="Treasury multisig · Cardano DeFi">
+  <meta property="og:description" content="Verify a treasury address, build native scripts and follow the Mesh setup guide.">
+  <meta property="og:image" content="https://multisig.cardanodefi.io/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://multisig.cardanodefi.io/og-card.png">
+  <link rel="icon" href="assets/cardano-starburst-blue.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/cardano-starburst-white.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    try {
+      const saved = localStorage.getItem('cdf-theme') || localStorage.getItem('cardanodefi_multisig_theme')
+      if (saved === 'dark') document.documentElement.dataset.theme = 'dark'
+    } catch {}
+  </script>
+  <link href="assets/ledger.css" rel="stylesheet">
+  <script defer src="assets/toolkit.js"></script>
 </head>
 <body>
-
-<div class="accentbar no-print"><div class="accentbar-fill"></div></div>
-
-<header class="site-header no-print">
-  <div class="header-inner">
-    <a href="#verify" class="mark" id="brand-link">
-      <svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true">
-        <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
-        <circle cx="17" cy="9" r="7" fill="var(--cobalt)" fill-opacity="0.25" stroke="var(--cobalt)" stroke-width="1.8"/>
-      </svg>
-      <span>multisig.<span class="mark-sub">cardanodefi.io</span></span>
-    </a>
-
-    <div class="header-right">
-      <nav class="seg" aria-label="Primary navigation">
-        <button class="active" data-view="verify" aria-pressed="true">Verify</button>
-        <button data-view="script" aria-pressed="false">Script &amp; Backup</button>
-        <button data-view="guide" aria-pressed="false">How-To Guide</button>
-        <button data-view="docs" aria-pressed="false">Docs</button>
-      </nav>
-      <button class="hdr-btn" id="btn-open-share" title="Share toolkit or live verification link">Share</button>
-      <button class="hdr-btn" id="btn-theme" title="Toggle dark/light theme">Light</button>
-    </div>
+  <header class="wrap no-print">
+    <a class="brand" href="https://cardanodefi.io/">Cardano DeFi</a>
+    <a href="#verify" id="brand-link">Treasury multisig</a>
+    <button id="btn-open-share">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Share
+    </button>
+    <button id="btn-theme" aria-label="Toggle dark theme">
+      <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.4 9.4 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z"/></svg>
+      <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 .01 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg>
+    </button>
+  </header>
+  <div class="bar no-print">
+    <nav class="wrap" aria-label="Treasury multisig">
+      <a data-view="verify" href="#verify" aria-current="page">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 4v6q-1 6-9 10-8-4-9-10V6zM8 12l3 3 5-6"/></svg>Verify
+      </a>
+      <a data-view="script" href="#script">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></svg>Script builder
+      </a>
+      <a data-view="guide" href="#guide">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 2 2 3-4m-5 9 2 2 3-4m-5 9 2 2 3-4M11 5h11M11 12h11M11 19h11"/></svg>Setup guide
+      </a>
+      <a data-view="docs" href="#docs">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></svg>Docs
+      </a>
+      <a class="services" href="https://cardanodefi.io/#services">All services ↗</a>
+    </nav>
   </div>
-</header>
 
-<section class="hero no-print">
-  <svg class="rosette" viewBox="-240 -240 480 480" fill="none" aria-hidden="true">
-    <g stroke="var(--cobalt)" stroke-width="1">
-      <circle r="90"/><circle r="130"/><circle r="170"/><circle r="210"/>
-      <ellipse rx="190" ry="56" transform="rotate(0)"/>
-      <ellipse rx="190" ry="56" transform="rotate(20)"/>
-      <ellipse rx="190" ry="56" transform="rotate(40)"/>
-      <ellipse rx="190" ry="56" transform="rotate(60)"/>
-      <ellipse rx="190" ry="56" transform="rotate(80)"/>
-      <ellipse rx="190" ry="56" transform="rotate(100)"/>
-      <ellipse rx="190" ry="56" transform="rotate(120)"/>
-      <ellipse rx="190" ry="56" transform="rotate(140)"/>
-      <ellipse rx="190" ry="56" transform="rotate(160)"/>
-    </g>
-  </svg>
-  <div class="hero-inner">
-    <h1>CARDANO TREASURY <span class="hl">MULTISIG</span></h1>
-    <div class="hero-meta">
-      <span><strong>CIP-1694</strong> payout readiness verifier</span>
-      <span><strong>Bech32</strong> native-script decoder</span>
-      <span><strong>Zero custody</strong> · read-only Koios · MIT open source</span>
-    </div>
-  </div>
-</section>
+  <main class="wrap">
+    <section class="view active" id="view-verify">
+      <div class="spread no-print">
+        <form id="verify-form" autocomplete="off">
+          <h1>Verify treasury readiness</h1>
+          <p class="intro">Check a CIP-1694 withdrawal address without connecting a wallet.</p>
+          <div class="fields">
+            <div>
+              <label for="v-stake">Stake or reward address</label>
+              <input id="v-stake" class="mono" type="text" placeholder="stake1… or stake_test1…" spellcheck="false" autocapitalize="off">
+            </div>
+            <div>
+              <label for="v-addr">Payment address <small>Optional</small></label>
+              <input id="v-addr" type="text" class="mono" placeholder="addr1… or addr_test1…" spellcheck="false" autocapitalize="off" aria-describedby="payment-hint">
+              <small id="payment-hint">If you only have a base address, enter it here to look up its stake address.</small>
+            </div>
+            <div class="pair">
+              <div>
+                <label for="v-network">Network <small>Auto-detected</small></label>
+                <select id="v-network"><option value="mainnet">Mainnet</option><option value="preprod">Preprod</option></select>
+              </div>
+              <div>
+                <label for="v-label">Certificate label <small>Optional</small></label>
+                <input id="v-label" type="text" placeholder="Wallet name">
+              </div>
+            </div>
+            <div>
+              <label for="v-script">Native script or Mesh backup <small>Optional</small></label>
+              <div class="attachment">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6"/></svg>
+                <span id="filename">Choose a JSON file</span>
+                <small>Checked locally</small>
+                <input id="v-script" type="file" accept=".json,application/json" aria-describedby="filename">
+                <button type="button" id="remove-file" hidden>Remove</button>
+              </div>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn primary" id="btn-verify">Verify on-chain <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17l-6-6m6 6-6 6"/></svg></button>
+            <button type="button" class="btn" id="btn-example">Load mainnet example</button>
+          </div>
+          <p class="status-msg" role="status" id="v-status"></p>
+        </form>
+        <aside class="checks">
+          <div class="section-head"><h2>Readiness checks</h2><span class="mono" id="check-count"></span></div>
+          <ol id="check-list"></ol>
+          <div id="check-note">
+            <p>Public addresses are queried through Koios. The script file stays in your browser.</p>
+            <a href="#docs">How verification works →</a>
+          </div>
+          <a class="report-jump" href="#report" hidden>View certificate ↓</a>
+        </aside>
+      </div>
+      <section id="v-report" hidden aria-labelledby="report-title">
+        <div class="section-head">
+          <h2 id="report-title" tabindex="-1">Treasury multisig readiness certificate</h2>
+          <span id="r-verdict"></span>
+        </div>
+        <div id="r-meta" class="mono"></div>
+        <div id="r-metrics"></div>
+        <table>
+          <thead><tr><th>Check</th><th>Status</th><th>Finding and action</th></tr></thead>
+          <tbody id="r-tbody"></tbody>
+        </table>
+        <div class="source"><span id="r-source"></span><span>multisig.cardanodefi.io</span></div>
+        <div class="actions no-print">
+          <button class="btn primary" id="btn-print">Print / save PDF</button>
+          <button class="btn" id="btn-share-result">Share verification link</button>
+        </div>
+      </section>
+    </section>
 
-<main class="wrap">
-
-  <!-- ==================== VIEW 1: VERIFY ==================== -->
-  <section id="view-verify" class="view active">
-    <div class="sec-head no-print">
-      <h2><span class="sec-num">§1</span> Live On-Chain Verification</h2>
-      <span class="sec-note">No wallet connection · Read-only Koios REST lookup</span>
-    </div>
-
-    <div class="sheet no-print">
-      <div class="grid-2">
+    <section class="view" id="view-script">
+      <div class="spread builder">
         <div>
-          <label class="fld" for="v-stake">Stake / Reward Address (CIP-1694 Target)</label>
-          <input id="v-stake" type="text" class="mono" placeholder="stake1u... or stake_test1u..." autocomplete="off" spellcheck="false">
+          <h1>Native script builder</h1>
+          <p class="intro">Build payment and stake scripts locally from public signer details.</p>
+          <div class="wallet-fields">
+            <div><label for="s-name">Wallet name</label><input id="s-name" type="text" value="Cardano Treasury Multisig"></div>
+            <div><label for="s-net">Network</label><select id="s-net"><option value="mainnet">Mainnet</option><option value="preprod">Preprod</option></select></div>
+            <div><label for="s-req">Approvals</label><input id="s-req" class="mono" type="number" min="1" max="15" value="3" aria-label="Required approvals"></div>
+          </div>
+          <div class="section-head signer-title"><h2>Signers <span class="mono" id="signer-count"></span></h2>
+            <button id="btn-add-signer" class="text-btn">+ Add signer</button>
+          </div>
+          <p class="help">Enter a base address, stake address or 56-character hexadecimal key hash. Never enter a seed phrase or private key.</p>
+          <div id="signers-container"></div>
         </div>
+        <aside>
+          <div class="preview">
+            <div class="section-head"><h2>Script preview</h2>
+              <div class="seg" role="group" aria-label="Script type">
+                <button data-script-tab="payment" aria-pressed="true">Payment</button>
+                <button data-script-tab="stake" aria-pressed="false">Stake</button>
+              </div>
+            </div>
+            <div id="quorum-notice" aria-live="polite"></div>
+            <pre tabindex="0" aria-label="Active script JSON"><code id="script-output"></code></pre>
+            <div class="actions">
+              <button class="btn primary" id="btn-dl-bundle">Download recovery kit</button>
+              <button class="btn" id="btn-copy-json">Copy JSON</button>
+            </div>
+            <p class="status-msg" id="s-status" role="status"></p>
+            <p class="help">The kit includes both scripts and the signer list. Copy JSON exports only the selected script to your clipboard.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-guide" class="view">
+      <div class="reading">
+        <aside>
+          <h1>Mesh setup guide</h1>
+          <p class="intro">Track your progress from Preprod testing to mainnet handoff. This checklist is saved on this device.</p>
+          <div class="section-head"><span id="g-text" class="mono"></span><button class="text-btn" id="btn-reset-guide">Reset checklist</button></div>
+          <div class="progress-track"><div id="g-fill"></div></div>
+          <div id="phase-links" class="index"></div>
+          <a class="external" href="https://multisig.meshjs.dev/" target="_blank" rel="noopener">Mesh Multisig ↗</a>
+        </aside>
         <div>
-          <label class="fld" for="v-addr">Payment / Base Address (Optional — auto-resolves stake)</label>
-          <input id="v-addr" type="text" class="mono" placeholder="addr1... or addr_test1..." autocomplete="off" spellcheck="false">
+          <div id="guide-phases"></div>
+          <section id="screens" class="screens">
+            <h2>Mesh screen reference</h2>
+            <p>Two controls depend on earlier selections in Mesh.</p>
+            <dl class="dependencies">
+              <div><dt>Staking tab</dt><dd>Add signer <span>→</span> Full base address <span>→</span> Stake key populated</dd></div>
+              <div><dt>RegisterAndDelegate</dt><dd>Staking <span>→</span> Select or paste a pool ID <span>→</span> Staking actions</dd></div>
+            </dl>
+            <p class="help">Select a screenshot to open it at full size.</p>
+            <figure>
+              <a href="assets/mesh-connect.png" target="_blank" rel="noopener"><img loading="lazy" src="assets/mesh-connect.png" alt="Mesh wallet connection and network selection"></a>
+              <figcaption><h3>Connect a wallet</h3>Switch your CIP-30 browser wallet to Preprod before testing. Check that each signer can log in, including anyone using a hardware wallet.</figcaption>
+            </figure>
+            <figure>
+              <a href="assets/mesh-features.png" target="_blank" rel="noopener"><img loading="lazy" src="assets/mesh-features.png" alt="Mesh approvals, governance and staking features"></a>
+              <figcaption><h3>Find staking controls</h3>An enterprise address leaves the stake key empty and hides Staking. Once you select a pool, review the DRep choice before registration. Pending approvals appear in Transactions.</figcaption>
+            </figure>
+            <figure>
+              <a href="assets/mesh-import.png" target="_blank" rel="noopener"><img loading="lazy" src="assets/mesh-import.png" alt="Mesh wallet import options"></a>
+              <figcaption><h3>Test recovery</h3>In Import Wallet, choose Upload JSON for your Mesh backup or Paste CBOR for an encoded script. Verify the restored address against your records.</figcaption>
+            </figure>
+          </section>
         </div>
       </div>
+    </section>
 
-      <div class="grid-3" style="margin-top:14px;">
-        <div>
-          <label class="fld" for="v-network">Network (auto-detected)</label>
-          <select id="v-network">
-            <option value="mainnet">Mainnet (api.koios.rest)</option>
-            <option value="preprod">Preprod (preprod.koios.rest)</option>
-          </select>
-        </div>
-        <div>
-          <label class="fld" for="v-label">Proposal / Wallet Label (PDF Header)</label>
-          <input id="v-label" type="text" placeholder="e.g. Core Infrastructure Treasury 2027">
-        </div>
-        <div>
-          <label class="fld" for="v-script">Mesh Backup / Native Script JSON (Optional)</label>
-          <div class="file-box"><input id="v-script" type="file" accept=".json"></div>
-        </div>
-      </div>
-
-      <div class="actions">
-        <button class="btn btn-primary" id="btn-verify">Verify On-Chain</button>
-        <button class="btn" id="btn-example">Load Live Mainnet Example</button>
-        <button class="btn" id="btn-share-result" style="display:none;">Share Verification Link</button>
-        <button class="btn" id="btn-print" style="display:none;">Print / Save PDF Certificate</button>
-        <span class="status-msg" id="v-status"></span>
-      </div>
-    </div>
-
-    <div id="v-report" class="sheet" style="display:none;">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:16px;flex-wrap:wrap;">
-        <div>
-          <h3 style="margin:0;font-family:var(--display);font-size:28px;font-weight:800;text-transform:uppercase;line-height:1;">Treasury Multisig Readiness Certificate</h3>
-          <div style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:4px;" id="r-meta"></div>
-        </div>
-        <div id="r-verdict"></div>
-      </div>
-
-      <div class="tile-row" id="r-metrics"></div>
-
-      <table>
-        <thead>
-          <tr>
-            <th style="width:24%;">Gate</th>
-            <th style="width:11%;">Status</th>
-            <th>Finding &amp; Action</th>
-          </tr>
-        </thead>
-        <tbody id="r-tbody"></tbody>
-      </table>
-
-      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-family:var(--mono);font-size:11.5px;color:var(--muted);">
-        <span id="r-source"></span>
-        <span>multisig.cardanodefi.io · Read-only verification</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== VIEW 2: SCRIPT & BACKUP ==================== -->
-  <section id="view-script" class="view">
-    <div class="sec-head">
-      <h2><span class="sec-num">§2</span> Native Script &amp; Portable Recovery Kit</h2>
-      <span class="sec-note">Pure-JS Bech32 decoder · Auto-extracts payment &amp; stake keyHashes</span>
-    </div>
-
-    <div class="sheet">
-      <p class="sheet-sub">Paste any signer's normal Cardano base address (<code>addr1...</code> / <code>addr_test1...</code>), stake address, or 56-character hex keyHash. Checksums and network prefixes validate automatically in your browser.</p>
-
-      <div class="grid-3" style="margin-bottom:18px;">
-        <div>
-          <label class="fld" for="s-name">Treasury Wallet Name</label>
-          <input id="s-name" type="text" value="Cardano Treasury Multisig">
-        </div>
-        <div>
-          <label class="fld" for="s-net">Target Network</label>
-          <select id="s-net">
-            <option value="mainnet">Mainnet (addr1 / stake1)</option>
-            <option value="preprod">Preprod (addr_test1 / stake_test1)</option>
-          </select>
-        </div>
-        <div>
-          <label class="fld" for="s-req">Required Approvals (M)</label>
-          <input id="s-req" type="number" min="1" max="15" value="3">
-        </div>
-      </div>
-
-      <div id="signers-container"></div>
-
-      <div class="actions">
-        <button class="btn" id="btn-add-signer">+ Add Signer</button>
-        <button class="btn btn-primary" id="btn-dl-bundle">Download Recovery Kit (.json)</button>
-        <button class="btn" id="btn-copy-json">Copy Active Script JSON</button>
-        <div class="seg" style="margin-left:auto;">
-          <button class="active" data-script-tab="payment" aria-pressed="true">Payment Script</button>
-          <button data-script-tab="stake" aria-pressed="false">Stake Script</button>
-        </div>
-      </div>
-      <div class="status-msg" id="s-status" style="margin-top:8px;"></div>
-
-      <div id="quorum-notice"></div>
-      <pre><code id="script-output"></code></pre>
-    </div>
-  </section>
-
-  <!-- ==================== VIEW 3: HOW-TO GUIDE ==================== -->
-  <section id="view-guide" class="view">
-    <div class="sec-head">
-      <h2><span class="sec-num">§3</span> Preprod → Mainnet Setup Guide (Mesh Multisig)</h2>
-      <span class="sec-note">Exact verified UI flow on multisig.meshjs.dev</span>
-    </div>
-
-    <div class="sheet">
-      <div class="progress-wrap">
-        <div class="progress-track"><div class="progress-fill" id="g-fill" style="width:0%;"></div></div>
-        <span class="progress-txt" id="g-text">0 / 14</span>
-        <button class="btn" id="btn-reset-guide" style="padding:4px 10px;font-size:11.5px;">Reset</button>
-      </div>
-      <div id="guide-phases"></div>
-    </div>
-
-    <div class="sec-head" style="margin-top:32px;">
-      <h2><span class="sec-num">§3B</span> Visual Reference: Mesh Multisig Screens &amp; Hidden Controls</h2>
-      <span class="sec-note">Real captures from multisig.meshjs.dev + exact click callouts</span>
-    </div>
-
-    <div class="sheet">
-      <div class="visual-grid">
-        <figure class="mesh-fig">
-          <img src="./assets/mesh-connect.png" alt="Mesh Multisig Connect Wallet dropdown showing UTXOS Mainnet/Testnet toggle and Browser Wallets" loading="lazy">
-          <figcaption>
-            <strong>1. Connect Wallet (Phase 2 &amp; 3)</strong>
-            Use a CIP-30 browser wallet (Eternl / Lace / Typhon) switched to Preprod first. Standalone Ledger/Trezor CIP-8 login is limited in Mesh — always test every signer on Preprod before Mainnet.
-          </figcaption>
-        </figure>
-
-        <figure class="mesh-fig">
-          <img src="./assets/mesh-features.png" alt="Mesh Multisig features showing M-of-N approvals, Governance voting, DRep registration, and Staking rewards" loading="lazy">
-          <figcaption>
-            <strong>2. Approvals, Governance &amp; Staking</strong>
-            Once funded with 20 ADA, Staking → <code>RegisterAndDelegate</code> registers the CIP-1694 stake credential, sets <code>Auto-Abstain</code> DRep, and routes co-sign approvals into <code>Transactions</code>.
-          </figcaption>
-        </figure>
-
-        <figure class="mesh-fig">
-          <img src="./assets/mesh-import.png" alt="Mesh Multisig Import Wallet wizard with Another instance, Summon, Paste CBOR, Upload JSON, and Discover on-chain tabs" loading="lazy">
-          <figcaption>
-            <strong>3. Zero Lock-In Recovery (Phase 4)</strong>
-            Test re-importing your <code>&lt;wallet&gt;-wallet-backup.json</code> via <code>Import Wallet → Upload JSON</code> (or <code>Paste CBOR</code>). The same native script imports into Eternl, BroClan, or <code>cardano-cli</code>.
-          </figcaption>
-        </figure>
-      </div>
-
-      <!-- Crisp inline SVG callout for the 2 hidden Mesh controls -->
-      <div style="margin-top:18px;border:1px solid var(--rule);background:var(--paper);padding:16px;">
-        <div style="font-family:var(--mono);font-size:11.5px;text-transform:uppercase;color:var(--cobalt);margin-bottom:10px;font-weight:600;">Where the two hidden Mesh controls appear</div>
-        <div class="grid-2">
-          <svg viewBox="0 0 520 190" style="width:100%;height:auto;border:1px solid var(--rule);background:var(--sheet);" role="img" aria-label="Diagram of Mesh Step 2 Add Signer showing base address unlocking Staking tab">
-            <rect x="0" y="0" width="520" height="30" fill="var(--sheet-alt)"/>
-            <text x="14" y="20" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--muted)">MESH STEP 2 · ADD SIGNER</text>
-            <rect x="14" y="44" width="300" height="34" fill="var(--paper)" stroke="var(--cobalt)" stroke-width="1.5"/>
-            <text x="24" y="65" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--ink)">Address: addr1q... (FULL BASE ADDR)</text>
-            <rect x="14" y="88" width="300" height="34" fill="var(--up-wash)" stroke="var(--up)" stroke-width="1.2"/>
-            <text x="24" y="109" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--up)">Stake Key: auto-populated ✓</text>
-            <line x1="314" y1="105" x2="352" y2="105" stroke="var(--up)" stroke-width="1.5"/>
-            <rect x="352" y="62" width="154" height="86" fill="var(--paper)" stroke="var(--rule)"/>
-            <text x="364" y="84" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--muted)">WALLET SIDEBAR</text>
-            <text x="364" y="106" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--ink)">Overview</text>
-            <text x="364" y="123" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--ink)">Transactions</text>
-            <text x="364" y="140" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="var(--up)">→ Staking UNLOCKED</text>
-            <text x="14" y="166" font-family="Hanken Grotesk, sans-serif" font-size="12" fill="var(--muted)">Enterprise addresses leave Stake Key empty &amp; hide Staking.</text>
-          </svg>
-
-          <svg viewBox="0 0 520 190" style="width:100%;height:auto;border:1px solid var(--rule);background:var(--sheet);" role="img" aria-label="Diagram of Mesh Staking screen showing Pool selection unlocking RegisterAndDelegate button">
-            <rect x="0" y="0" width="520" height="30" fill="var(--sheet-alt)"/>
-            <text x="14" y="20" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--muted)">MESH · /WALLETS/[ID]/STAKING</text>
-            <rect x="14" y="44" width="215" height="34" fill="var(--paper)" stroke="var(--cobalt)" stroke-width="1.5"/>
-            <text x="24" y="65" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--ink)">1. Select Stake Pool (req.)</text>
-            <rect x="14" y="88" width="215" height="34" fill="var(--paper)" stroke="var(--rule)"/>
-            <text x="24" y="109" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--ink)">2. DRep: Auto-Abstain</text>
-            <line x1="229" y1="61" x2="270" y2="95" stroke="var(--cobalt)" stroke-width="1.5"/>
-            <rect x="270" y="56" width="236" height="82" fill="var(--up-wash)" stroke="var(--up)" stroke-width="1.5"/>
-            <text x="284" y="79" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--muted)">STAKING ACTIONS (NOW VISIBLE)</text>
-            <rect x="284" y="92" width="196" height="32" fill="var(--ink)"/>
-            <text x="382" y="112" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="var(--paper)">RegisterAndDelegate</text>
-            <text x="14" y="166" font-family="Hanken Grotesk, sans-serif" font-size="12" fill="var(--muted)">Button stays hidden until a Pool ID is selected or pasted first.</text>
-          </svg>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== VIEW 4: DOCS ==================== -->
-  <section id="view-docs" class="view">
-    <div class="sec-head">
-      <h2><span class="sec-num">§4</span> Technical Reference &amp; Open Source</h2>
-      <span class="sec-note">CIP-1694 · CIP-0181 · CIP-19 Bech32 · MIT License</span>
-    </div>
-
-    <div class="sheet prose">
-      <h3>1. Why CIP-1694 Treasury Withdrawals Require a Registered Stake Credential</h3>
-      <p>Cardano's Conway governance ledger routes Treasury Withdrawal payouts directly to a <strong>registered reward/stake credential</strong> (<code>stake1...</code> on Mainnet, <code>stake_test1...</code> on Preprod) — never directly to a raw payment address.</p>
-      <ul>
-        <li>An enterprise (payment-only) multisig has no stake credential and cannot be targeted by a treasury withdrawal.</li>
-        <li>The stake credential must be registered on-chain (2 ADA refundable deposit) before referencing it in a governance action.</li>
-        <li><strong>CIP-0181:</strong> Cardano decoupled the earlier rule that blocked reward withdrawals without DRep delegation, but setting <code>Auto-Abstain</code> keeps treasury voting power neutral and completes Mesh's <code>RegisterAndDelegate</code> transaction cleanly.</li>
-      </ul>
-
-      <h3>2. Layer-1 Native Scripts vs. Smart Contracts</h3>
-      <p>Cardano enforces <code>M-of-N</code> native scripts (<code>type: "atLeast"</code>) directly at Layer 1 — eliminating custom Plutus audit risk, protocol withdrawal fees, and UI lock-in. Use <code>2-of-3</code> for smaller grants and <code>3-of-5</code> for $500k+ treasuries. Avoid <code>1-of-N</code> (single point of failure) and <code>N-of-N</code> (one lost key locks funds forever).</p>
-
-      <h3>3. Portable Offline Recovery</h3>
-      <p>Export both Mesh's <code>&lt;wallet&gt;-wallet-backup.json</code> and this tool's decoded Recovery Kit JSON. If any single web frontend is offline, reconstruct the identical multisig in <strong>Eternl</strong>, <strong>BroClan</strong>, <strong>Mesh Import Wallet</strong> (<code>Upload JSON</code> / <code>Paste CBOR</code> / CIP-0146 on-chain discovery), or <strong><code>cardano-cli</code></strong>.</p>
-
-      <h3>4. Privacy &amp; CLI Verification</h3>
-      <p>Browser checks query public read-only Koios endpoints (<code>api.koios.rest</code> / <code>preprod.koios.rest</code>) through a stateless, open-source pass-through (<code>web/api/koios.js</code>) that handles Koios POST CORS headers with zero storage and zero logs. Zero wallet connections, zero trackers. Run the identical 7-gate audit directly from any terminal with Node.js 18+:</p>
-      <pre><code>node verify-multisig.mjs \
+    <section id="view-docs" class="view">
+      <div class="reading">
+        <aside>
+          <h1>Documentation</h1>
+          <div class="index">
+            <a href="#registration">Stake registration</a>
+            <a href="#native">Native scripts</a>
+            <a href="#recovery">Offline recovery</a>
+            <a href="#privacy">Data and privacy</a>
+            <a href="#cli">Command line</a>
+          </div>
+          <a class="external" href="https://github.com/iamwilco/cardano-treasury-multisig" target="_blank" rel="noopener">Source on GitHub ↗</a>
+        </aside>
+        <div class="prose">
+          <section id="registration">
+            <h2>Stake registration</h2>
+            <p>A CIP-1694 treasury withdrawal targets a registered reward account. The address begins with <code>stake1</code> on mainnet or <code>stake_test1</code> on Preprod. A payment-only enterprise address has no stake credential.</p>
+            <p>Enter the stake address directly or supply a base address to look it up. The verifier checks the network and checksum, then requests account information from Koios.</p>
+            <p>The report lists DRep and stake pool delegation separately from registration. It also shows the operational balance and available rewards. The guide covers Auto-Abstain and the registration workflow in Mesh.</p>
+          </section>
+          <section id="native">
+            <h2>Native scripts</h2>
+            <p>A native multisig script defines how many of the listed keys must sign. In an <code>atLeast</code> rule, M is the number of required approvals and N is the number of signers.</p>
+            <p>The <a href="#script">script builder</a> decodes public addresses locally. A base address supplies both payment and stake credentials. Check the preview for missing keys before using an export.</p>
+            <p>The verifier checks the quorum in an optional script file. This check alone cannot establish that the uploaded file controls the address.</p>
+          </section>
+          <section id="recovery">
+            <h2>Offline recovery</h2>
+            <p>Keep the Mesh wallet backup and the recovery kit in separate, protected locations. The kit records signer information, the threshold and both native scripts. It does not replace signer keys.</p>
+            <p>Test recovery on Preprod. Mesh accepts its wallet backup through Import Wallet → Upload JSON. Other tools, including Eternl, BroClan and <code>cardano-cli</code>, support native scripts.</p>
+          </section>
+          <section id="privacy">
+            <h2>Data and privacy</h2>
+            <p>Verification sends public addresses through the toolkit’s read-only <a href="https://github.com/iamwilco/cardano-treasury-multisig/blob/main/web/api/koios.js" target="_blank" rel="noopener">proxy</a> to <code>api.koios.rest</code> or <code>preprod.koios.rest</code>. The toolkit does not connect a wallet or submit transactions.</p>
+            <p>Verification links include the stake address, network and certificate label. Opening a link reruns the lookup. Uploaded files and payment addresses are excluded, so the result can differ.</p>
+          </section>
+          <section id="cli">
+            <h2>Command line</h2>
+            <p>With Node.js 18 or later, run the verifier from the repository root. Replace the sample values with your public address and local file paths.</p>
+            <pre><code>node verify-multisig.mjs \
   --stake stake1u... \
   --script ./wallet-backup.json \
-  --client "2027 Core Treasury Proposal" \
+  --client "Treasury proposal" \
   --cert ./readiness-certificate.html</code></pre>
-      <p style="margin-top:14px;">MIT Open Source — audit, fork, or self-host on <a href="https://github.com/iamwilco/cardano-treasury-multisig" target="_blank" rel="noopener">github.com/iamwilco/cardano-treasury-multisig</a>.</p>
-    </div>
-  </section>
-
-</main>
-
-<footer class="site-footer no-print">
-  <div>Zero custody · Stateless Koios proxy · No trackers · MIT Open Source</div>
-  <div style="display:flex;gap:18px;flex-wrap:wrap;">
-    <a href="https://cardanodefi.io" target="_blank" rel="noopener">cardanodefi.io</a>
-    <a href="https://github.com/iamwilco/cardano-treasury-multisig" target="_blank" rel="noopener">GitHub</a>
-    <a href="https://multisig.meshjs.dev" target="_blank" rel="noopener">Mesh Multisig</a>
-    <a href="https://api.koios.rest" target="_blank" rel="noopener">Koios API</a>
-  </div>
-</footer>
-
-<!-- ==================== SHARE MODAL ==================== -->
-<div class="modal-backdrop no-print" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title">
-  <div class="modal">
-    <div class="modal-head">
-      <h3 id="share-title">Share Link &amp; Card Preview</h3>
-      <button class="rm-btn" id="btn-close-share" style="padding:4px 9px;">×</button>
-    </div>
-
-    <div class="og-preview">
-      <img src="./og-card.png" alt="OpenGraph share card preview for multisig.cardanodefi.io">
-      <div class="og-preview-meta">
-        <div class="dom">multisig.cardanodefi.io</div>
-        <div class="ttl" id="share-card-title">Cardano Treasury Multisig Toolkit — CIP-1694 Verifier &amp; Setup Guide</div>
-      </div>
-    </div>
-
-    <label class="fld" for="share-url-input">Shareable URL</label>
-    <input id="share-url-input" type="text" class="mono" readonly>
-
-    <div class="actions" style="margin-top:14px;">
-      <button class="btn btn-primary" id="btn-copy-share">Copy Link</button>
-      <a class="btn" id="btn-share-x" target="_blank" rel="noopener">Post on X</a>
-      <a class="btn" id="btn-share-tg" target="_blank" rel="noopener">Telegram</a>
-      <button class="btn" id="btn-share-native" style="display:none;">System Share</button>
-      <span class="status-msg" id="share-status"></span>
-    </div>
-  </div>
-</div>
-
-<script>
-(function () {
-  const KOIOS = {
-    mainnet: "https://api.koios.rest/api/v1",
-    preprod: "https://preprod.koios.rest/api/v1"
-  };
-
-  async function queryKoios(net, ep, bodyObj) {
-    const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
-    const url = isHttp
-      ? `/api/koios?net=${encodeURIComponent(net)}&ep=${encodeURIComponent(ep)}`
-      : `${KOIOS[net]}/${ep}${ep === "account_list" ? "?limit=3" : ""}`;
-    const opts = bodyObj
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify(bodyObj)
-        }
-      : { method: "GET", headers: { Accept: "application/json" } };
-    const res = await fetch(url, opts);
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      throw new Error(`Koios /${ep} HTTP ${res.status}${detail ? ": " + detail.slice(0, 120) : ""}`);
-    }
-    return res.json();
-  }
-
-  // ---------------- THEME ----------------
-  const THEME_KEY = "cardanodefi_multisig_theme";
-  const btnTheme = document.getElementById("btn-theme");
-  function applyTheme(t) {
-    document.documentElement.setAttribute("data-theme", t);
-    btnTheme.textContent = t === "dark" ? "Light" : "Dark";
-    localStorage.setItem(THEME_KEY, t);
-  }
-  const savedTheme = localStorage.getItem(THEME_KEY);
-  if (savedTheme === "light" || savedTheme === "dark") applyTheme(savedTheme);
-  else applyTheme(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-  btnTheme.addEventListener("click", () => {
-    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
-  });
-
-  // ---------------- NAVIGATION ----------------
-  const views = ["verify", "script", "guide", "docs"];
-  function setView(name, pushHash = true) {
-    if (!views.includes(name)) name = "verify";
-    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-    document.querySelectorAll("nav.seg button").forEach(b => {
-      const on = b.dataset.view === name;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-    document.getElementById("view-" + name).classList.add("active");
-    if (pushHash && window.location.hash !== "#" + name) {
-      history.replaceState(null, "", window.location.search + "#" + name);
-    }
-  }
-  document.querySelectorAll("nav.seg button").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
-  document.getElementById("brand-link").addEventListener("click", (e) => { e.preventDefault(); setView("verify"); });
-  if (window.location.hash) setView(window.location.hash.slice(1), false);
-
-  // ---------------- PURE-JS BECH32 & CIP-19 CARDANO ADDRESS DECODER ----------------
-  const BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-  const BECH32_GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
-
-  function bech32Polymod(values) {
-    let chk = 1;
-    for (const v of values) {
-      const b = chk >>> 25;
-      chk = ((chk & 0x1ffffff) << 5) ^ v;
-      for (let i = 0; i < 5; i++) {
-        if ((b >>> i) & 1) chk ^= BECH32_GEN[i];
-      }
-    }
-    return chk;
-  }
-
-  function bech32HrpExpand(hrp) {
-    const out = [];
-    for (let i = 0; i < hrp.length; i++) out.push(hrp.charCodeAt(i) >>> 5);
-    out.push(0);
-    for (let i = 0; i < hrp.length; i++) out.push(hrp.charCodeAt(i) & 31);
-    return out;
-  }
-
-  function bech32Decode(str) {
-    const clean = str.trim();
-    if (clean.length < 8 || clean.length > 200) return { error: "Invalid Bech32 length" };
-    if (clean !== clean.toLowerCase() && clean !== clean.toUpperCase()) return { error: "Mixed case in Bech32" };
-    const lower = clean.toLowerCase();
-    const pos = lower.lastIndexOf("1");
-    if (pos < 1 || pos + 7 > lower.length) return { error: "Missing Bech32 separator" };
-    const hrp = lower.slice(0, pos);
-    const data = [];
-    for (let i = pos + 1; i < lower.length; i++) {
-      const d = BECH32_CHARSET.indexOf(lower[i]);
-      if (d === -1) return { error: "Invalid Bech32 character" };
-      data.push(d);
-    }
-    if (bech32Polymod(bech32HrpExpand(hrp).concat(data)) !== 1) {
-      return { error: "Invalid Bech32 checksum" };
-    }
-    const words = data.slice(0, -6);
-    // Convert 5-bit words to 8-bit bytes
-    let acc = 0, bits = 0;
-    const bytes = [];
-    for (const w of words) {
-      acc = (acc << 5) | w;
-      bits += 5;
-      while (bits >= 8) {
-        bits -= 8;
-        bytes.push((acc >>> bits) & 0xff);
-      }
-    }
-    if (bits >= 5 || ((acc << (8 - bits)) & 0xff) !== 0) {
-      return { error: "Invalid Bech32 padding" };
-    }
-    return { hrp, bytes };
-  }
-
-  function bytesToHex(arr) {
-    return Array.from(arr, b => b.toString(16).padStart(2, "0")).join("");
-  }
-
-  function decodeSignerInput(raw) {
-    const val = (raw || "").trim();
-    if (!val) return { kind: "empty" };
-    if (/^[0-9a-fA-F]{56}$/.test(val)) {
-      const hex = val.toLowerCase();
-      return { kind: "hex", paymentHash: hex, stakeHash: hex, network: null, label: "56-char hex keyHash" };
-    }
-    if (/^(addr|addr_test|stake|stake_test)1/i.test(val)) {
-      const dec = bech32Decode(val);
-      if (dec.error) return { kind: "error", error: dec.error };
-      const { hrp, bytes } = dec;
-      const header = bytes[0];
-      const addrType = (header >>> 4) & 0x0f;
-      const netId = header & 0x0f;
-      const network = netId === 1 ? "mainnet" : "preprod";
-
-      // CIP-19 Base Address (types 0..3): 1 header + 28 payment + 28 stake = 57 bytes
-      if (addrType <= 3 && bytes.length === 57) {
-        return {
-          kind: "base",
-          network,
-          hrp,
-          paymentHash: bytesToHex(bytes.slice(1, 29)),
-          stakeHash: bytesToHex(bytes.slice(29, 57)),
-          paymentIsScript: addrType === 1 || addrType === 3,
-          stakeIsScript: addrType === 2 || addrType === 3
-        };
-      }
-      // CIP-19 Enterprise Address (types 6..7): 1 header + 28 payment = 29 bytes (NO STAKE KEY)
-      if ((addrType === 6 || addrType === 7) && bytes.length === 29) {
-        return {
-          kind: "enterprise",
-          network,
-          hrp,
-          paymentHash: bytesToHex(bytes.slice(1, 29)),
-          stakeHash: null
-        };
-      }
-      // CIP-19 Reward / Stake Address (types 14..15): 1 header + 28 stake = 29 bytes
-      if ((addrType === 14 || addrType === 15) && bytes.length === 29) {
-        return {
-          kind: "stake",
-          network,
-          hrp,
-          paymentHash: null,
-          stakeHash: bytesToHex(bytes.slice(1, 29))
-        };
-      }
-      return { kind: "error", error: `Unsupported Cardano address type (${addrType}, ${bytes.length} bytes)` };
-    }
-    return { kind: "error", error: "Paste addr1..., addr_test1..., stake1..., or 56-char hex keyHash" };
-  }
-
-  // ---------------- VERIFIER ----------------
-  const elStake = document.getElementById("v-stake");
-  const elAddr = document.getElementById("v-addr");
-  const elNet = document.getElementById("v-network");
-  const elLabel = document.getElementById("v-label");
-  const elScript = document.getElementById("v-script");
-  const elStatus = document.getElementById("v-status");
-  const btnVerify = document.getElementById("btn-verify");
-  const btnShareRes = document.getElementById("btn-share-result");
-  const btnPrint = document.getElementById("btn-print");
-  let uploadedScript = null;
-  let lastVerifiedContext = null;
-
-  function autoDetectNet() {
-    const sample = (elStake.value.trim() || elAddr.value.trim());
-    if (sample.startsWith("stake_test1") || sample.startsWith("addr_test1")) elNet.value = "preprod";
-    else if (sample.startsWith("stake1") || sample.startsWith("addr1")) elNet.value = "mainnet";
-  }
-  elStake.addEventListener("input", autoDetectNet);
-  elAddr.addEventListener("input", autoDetectNet);
-
-  elScript.addEventListener("change", async (e) => {
-    const f = e.target.files[0];
-    if (!f) { uploadedScript = null; return; }
-    try {
-      uploadedScript = JSON.parse(await f.text());
-      elStatus.textContent = "Loaded " + f.name;
-    } catch (err) {
-      uploadedScript = null;
-      elStatus.textContent = "Invalid JSON: " + err.message;
-    }
-  });
-
-  function esc(s) {
-    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-  function fmtAda(lovelace) {
-    return (Number(lovelace || 0) / 1e6).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  function auditNativeScript(raw) {
-    const payload = raw.payload || raw;
-    const ns = payload.nativeScript || payload.paymentScript || (payload.type && payload.scripts ? payload : null);
-    let type = "atLeast", req = 0, total = 0, label = "Native Script JSON";
-    if (ns) {
-      type = ns.type;
-      const sc = Array.isArray(ns.scripts) ? ns.scripts : [];
-      total = sc.filter(s => s.type === "sig").length || sc.length;
-      req = type === "all" ? total : type === "any" ? 1 : Number(ns.required || 0);
-    } else if (Array.isArray(payload.signersAddresses) || Array.isArray(payload.signers)) {
-      label = "Mesh Backup JSON";
-      total = (payload.signersAddresses || payload.signers).length;
-      req = Number(payload.numRequiredSigners || payload.required || 0);
-    } else {
-      return { status: "WARN", summary: "JSON loaded, no standard nativeScript or signers array found.", details: "Export a Mesh wallet backup JSON or standard Cardano Native Script." };
-    }
-    if (total < 2 || req <= 1) return { status: "FAIL", summary: `${label}: ${req}-of-${total} (${type}) — single point of failure.`, details: "Any single key can move funds. Require at least 2-of-3 or 3-of-5." };
-    if (req > total) return { status: "FAIL", summary: `${label}: invalid quorum (${req} > ${total}).`, details: "Unspendable script." };
-    if (req === total) return { status: "WARN", summary: `${label}: ${req}-of-${total} (${type}) — zero backup key.`, details: "If any 1 signer loses access, treasury funds are locked. Prefer M < N." };
-    return { status: "PASS", summary: `${label}: ${req}-of-${total} (${type}) — resilient quorum.`, details: `Requires ${req} approvals; tolerates ${total - req} unavailable signer(s).` };
-  }
-
-  async function runVerification() {
-    let stake = elStake.value.trim();
-    const addr = elAddr.value.trim();
-    const net = elNet.value;
-    const label = elLabel.value.trim() || "Cardano Treasury Proposal Multisig";
-
-    if (!stake && !addr) {
-      elStatus.textContent = "Enter a stake address (stake1...) or payment address (addr1...).";
-      return;
-    }
-
-    btnVerify.disabled = true;
-    elStatus.textContent = "Querying Koios " + net + "...";
-
-    const checks = [];
-    const expStake = net === "mainnet" ? "stake1" : "stake_test1";
-    const expAddr = net === "mainnet" ? "addr1" : "addr_test1";
-
-    // Validate Bech32 checksum + prefix
-    const stakeDec = stake ? bech32Decode(stake) : null;
-    const addrDec = addr ? bech32Decode(addr) : null;
-    const stakeOk = !stake || (!stakeDec.error && stake.startsWith(expStake));
-    const addrOk = !addr || (!addrDec.error && addr.startsWith(expAddr));
-
-    checks.push({
-      gate: "1. Network & Bech32 Checksum",
-      status: stakeOk && addrOk ? "PASS" : "FAIL",
-      summary: stakeOk && addrOk ? `Valid ${net.toUpperCase()} Bech32 address & checksum.` : `Address prefix or checksum invalid for ${net.toUpperCase()}.`,
-      details: stakeOk && addrOk
-        ? "Prevents typos or submitting a testnet address in a mainnet governance action."
-        : [stakeDec && stakeDec.error, addrDec && addrDec.error, `Expected ${expStake}... / ${expAddr}...`].filter(Boolean).join(" · ")
-    });
-
-    if (uploadedScript) {
-      checks.push({ gate: "2. Native Script Quorum", ...auditNativeScript(uploadedScript) });
-    } else {
-      checks.push({
-        gate: "2. Native Script Quorum",
-        status: "INFO",
-        summary: "No script JSON provided (optional).",
-        details: "Upload a Mesh backup JSON or Cardano Native Script to verify M-of-N safety."
-      });
-    }
-
-    try {
-      let paymentAda = null;
-      if (addr && addrOk) {
-        const aData = await queryKoios(net, "address_info", { _addresses: [addr] });
-        if (aData && aData[0]) {
-          paymentAda = Number(aData[0].balance || 0) / 1e6;
-          if (!stake && aData[0].stake_address) {
-            stake = aData[0].stake_address;
-            elStake.value = stake;
-          }
-        }
-      }
-
-      let acc = null;
-      if (stake && stake.startsWith(expStake) && !bech32Decode(stake).error) {
-        const data = await queryKoios(net, "account_info", { _stake_addresses: [stake] });
-        acc = data && data[0] ? data[0] : null;
-      }
-
-      if (!stake) {
-        checks.push({
-          gate: "3. Stake Registration (CIP-1694)",
-          status: "FAIL",
-          summary: "No stake address resolved (enterprise / payment-only address).",
-          details: "CIP-1694 Treasury Withdrawals pay to a registered stake credential (stake1...). Rebuild with stake keys enabled."
-        });
-      } else if (!acc) {
-        checks.push({
-          gate: "3. Stake Registration (CIP-1694)",
-          status: "FAIL",
-          summary: "Stake credential not registered on-chain.",
-          details: "Fund wallet with 20 ADA → Mesh Staking → pick a Pool → Auto-Abstain → RegisterAndDelegate."
-        });
-      } else {
-        const reg = acc.status === "registered";
-        checks.push({
-          gate: "3. Stake Registration (CIP-1694)",
-          status: reg ? "PASS" : "FAIL",
-          summary: reg ? `Registered on ${net} (${fmtAda(acc.deposit)} ADA deposit).` : `Status: ${acc.status} (not registered).`,
-          details: reg ? "Eligible payout target for CIP-1694 Treasury Withdrawal governance actions." : "Register stake certificate before governance submission."
-        });
-        checks.push({
-          gate: "4. DRep Governance Delegation",
-          status: acc.delegated_drep ? "PASS" : "WARN",
-          summary: acc.delegated_drep ? `Delegated to ${acc.delegated_drep}` : "No DRep delegation recorded.",
-          details: acc.delegated_drep
-            ? "Explicit governance posture recorded on-chain."
-            : "CIP-0181 allows withdrawals without DRep delegation, but Auto-Abstain is recommended for treasury neutrality."
-        });
-        checks.push({
-          gate: "5. Stake Pool (SPO) Delegation",
-          status: acc.delegated_pool ? "PASS" : "WARN",
-          summary: acc.delegated_pool ? `Delegated to ${acc.delegated_pool}` : "Not delegated to a stake pool.",
-          details: acc.delegated_pool
-            ? "Idle ADA earns staking rewards while awaiting milestone payouts."
-            : "Optional — selecting a pool in Mesh Staking unlocks RegisterAndDelegate and earns rewards on idle ADA."
-        });
-        const bal = paymentAda !== null ? paymentAda : Number(acc.total_balance || 0) / 1e6;
-        checks.push({
-          gate: "6. Operational Fee Buffer",
-          status: bal >= 15 ? "PASS" : "WARN",
-          summary: `${bal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ADA available.`,
-          details: bal >= 15
-            ? "Meets >= 15 ADA buffer for co-signing fees, stake updates, and min-UTxO."
-            : "Fund with at least 15–20 ADA before running staking, withdrawal, or conversion transactions."
-        });
-        checks.push({
-          gate: "7. Reward Account Snapshot",
-          status: "INFO",
-          summary: `Rewards available: ${fmtAda(acc.rewards_available)} ADA · Withdrawn: ${fmtAda(acc.withdrawals)} ADA`,
-          details: `Total controlled balance across stake credential: ${fmtAda(acc.total_balance)} ADA.`
-        });
-      }
-
-      const hasFail = checks.some(c => c.status === "FAIL");
-      const hasWarn = checks.some(c => c.status === "WARN");
-      const verdictText = hasFail ? "NOT READY" : hasWarn ? "READY WITH WARNINGS" : "TREASURY-READY";
-      const verdictTag = hasFail ? "FAIL" : hasWarn ? "WARN" : "PASS";
-
-      document.getElementById("r-meta").textContent = `${label} · ${net.toUpperCase()} · Verified ${new Date().toISOString()}`;
-      document.getElementById("r-verdict").innerHTML = `<span class="tag tag-${verdictTag}" style="font-size:12px;padding:5px 10px;">${verdictText}</span>`;
-      document.getElementById("r-metrics").innerHTML = `
-        <div class="tile"><div class="k">Reward / Stake Address</div><div class="v-mono">${esc(stake || "Not resolved")}</div></div>
-        <div class="tile"><div class="k">Controlled Balance</div><div class="v">₳${acc ? fmtAda(acc.total_balance) : (paymentAda !== null ? paymentAda.toFixed(2) : "0.00")}</div></div>
-        <div class="tile"><div class="k">Rewards Available</div><div class="v">₳${acc ? fmtAda(acc.rewards_available) : "0.00"}</div></div>
-      `;
-      document.getElementById("r-tbody").innerHTML = checks.map(c => `
-        <tr>
-          <td><strong>${esc(c.gate)}</strong></td>
-          <td><span class="tag tag-${c.status}">${c.status}</span></td>
-          <td><strong>${esc(c.summary)}</strong><span class="cell-detail">${esc(c.details)}</span></td>
-        </tr>
-      `).join("");
-      document.getElementById("r-source").textContent = "Source: Live Koios REST API (" + KOIOS[net] + ")";
-
-      lastVerifiedContext = stake ? { stake, net, label, verdict: verdictText } : null;
-      document.getElementById("v-report").style.display = "block";
-      btnShareRes.style.display = stake ? "inline-flex" : "none";
-      btnPrint.style.display = "inline-flex";
-      elStatus.textContent = "Verification complete.";
-    } catch (err) {
-      const hint = window.location.protocol === "file:"
-        ? " (Opened via file:// — Koios blocks browser POST CORS locally; use the hosted site or `node verify-multisig.mjs`.)"
-        : "";
-      elStatus.textContent = "Koios request failed: " + err.message + hint;
-    } finally {
-      btnVerify.disabled = false;
-    }
-  }
-
-  btnVerify.addEventListener("click", runVerification);
-  btnPrint.addEventListener("click", () => window.print());
-  btnShareRes.addEventListener("click", () => openShareModal(true));
-
-  document.getElementById("btn-example").addEventListener("click", async () => {
-    elStatus.textContent = "Fetching a live registered Mainnet stake address from Koios...";
-    try {
-      const data = await queryKoios("mainnet", "account_list", null);
-      if (data && data[0] && data[0].stake_address) {
-        elNet.value = "mainnet";
-        elStake.value = data[0].stake_address;
-        elAddr.value = "";
-        elLabel.value = "Mainnet Registered Stake Example";
-        await runVerification();
-      }
-    } catch (err) {
-      elStatus.textContent = "Could not fetch example: " + err.message;
-    }
-  });
-
-  // Auto-run if loaded via ?stake=... link
-  const qs = new URLSearchParams(window.location.search);
-  if (qs.get("stake") || qs.get("addr")) {
-    if (qs.get("stake")) elStake.value = qs.get("stake");
-    if (qs.get("addr")) elAddr.value = qs.get("addr");
-    if (qs.get("net") === "preprod" || qs.get("net") === "mainnet") elNet.value = qs.get("net");
-    else autoDetectNet();
-    if (qs.get("label")) elLabel.value = qs.get("label");
-    runVerification();
-  }
-
-  // ---------------- NATIVE SCRIPT & BECH32 RECOVERY BUILDER ----------------
-  let signers = [
-    { name: "Signer 1", role: "Proposer", raw: "" },
-    { name: "Signer 2", role: "Proposer", raw: "" },
-    { name: "Signer 3", role: "Admin", raw: "" },
-    { name: "Signer 4", role: "Admin", raw: "" },
-    { name: "Signer 5", role: "Backup", raw: "" }
-  ];
-  let activeScriptTab = "payment";
-
-  const elSigners = document.getElementById("signers-container");
-  const elSName = document.getElementById("s-name");
-  const elSNet = document.getElementById("s-net");
-  const elSReq = document.getElementById("s-req");
-  const elQNotice = document.getElementById("quorum-notice");
-  const elScriptOut = document.getElementById("script-output");
-  const elSStatus = document.getElementById("s-status");
-
-  document.querySelectorAll("[data-script-tab]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      activeScriptTab = btn.dataset.scriptTab;
-      document.querySelectorAll("[data-script-tab]").forEach(b => {
-        const on = b.dataset.scriptTab === activeScriptTab;
-        b.classList.toggle("active", on);
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      updateScript();
-    });
-  });
-
-  function renderDecodedLine(dec, targetNet) {
-    if (dec.kind === "empty") return `<span>Waiting for address or 56-char hex keyHash</span>`;
-    if (dec.kind === "error") return `<span class="tag tag-FAIL">INVALID</span><span>${esc(dec.error)}</span>`;
-    const netMismatch = dec.network && dec.network !== targetNet;
-    if (dec.kind === "enterprise") {
-      return `<span class="tag tag-WARN">ENTERPRISE · NO STAKE KEY</span><span>pay: ${dec.paymentHash.slice(0, 14)}…</span><span style="color:var(--warn);">Mesh Staking tab stays hidden without a stake key — use a base address.</span>`;
-    }
-    if (dec.kind === "stake") {
-      return `<span class="tag tag-INFO">STAKE ONLY</span>${netMismatch ? `<span class="tag tag-FAIL">WRONG NETWORK (${dec.network})</span>` : ""}<span>stake: ${dec.stakeHash.slice(0, 16)}…</span>`;
-    }
-    if (dec.kind === "hex") {
-      return `<span class="tag tag-PASS">HEX KEYHASH</span><span>${dec.paymentHash.slice(0, 20)}…</span>`;
-    }
-    return `<span class="tag tag-PASS">BASE · DECODED</span>${netMismatch ? `<span class="tag tag-FAIL">WRONG NETWORK (${dec.network})</span>` : ""}<span>pay: ${dec.paymentHash.slice(0, 14)}…</span><span>stake: ${dec.stakeHash.slice(0, 14)}…</span>`;
-  }
-
-  function renderSigners() {
-    const targetNet = elSNet.value;
-    elSigners.innerHTML = signers.map((s, i) => {
-      const dec = decodeSignerInput(s.raw);
-      return `<div class="signer-card">
-        <div class="signer-grid">
-          <input type="text" placeholder="Signer label" value="${esc(s.name)}" data-i="${i}" data-k="name">
-          <select data-i="${i}" data-k="role">
-            ${["Proposer", "Admin", "Backup", "Observer"].map(r => `<option ${s.role === r ? "selected" : ""}>${r}</option>`).join("")}
-          </select>
-          <input type="text" class="mono" placeholder="addr1... / addr_test1... / 56-char hex keyHash" value="${esc(s.raw)}" data-i="${i}" data-k="raw" spellcheck="false">
-          <button class="rm-btn" title="Remove signer" data-rm="${i}">×</button>
+          </section>
         </div>
-        <div class="signer-decoded" id="sdec-${i}">${renderDecodedLine(dec, targetNet)}</div>
-      </div>`;
-    }).join("");
-
-    elSigners.querySelectorAll("input,select").forEach(el => {
-      el.addEventListener("input", (e) => {
-        const idx = Number(e.target.dataset.i);
-        signers[idx][e.target.dataset.k] = e.target.value;
-        const dec = decodeSignerInput(signers[idx].raw);
-        document.getElementById("sdec-" + idx).innerHTML = renderDecodedLine(dec, elSNet.value);
-        updateScript();
-      });
-    });
-    elSigners.querySelectorAll("[data-rm]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (signers.length <= 2) return;
-        signers.splice(Number(btn.dataset.rm), 1);
-        renderSigners();
-      });
-    });
-    updateScript();
-  }
-
-  function buildBundle() {
-    const name = elSName.value.trim() || "Cardano Treasury Multisig";
-    const net = elSNet.value;
-    const req = Math.max(1, Number(elSReq.value || 1));
-    const total = signers.length;
-    const type = req === total ? "all" : req === 1 ? "any" : "atLeast";
-
-    const decodedList = signers.map((s, idx) => ({
-      slot: idx + 1,
-      name: s.name.trim() || `Signer ${idx + 1}`,
-      role: s.role,
-      input: s.raw.trim() || null,
-      decoded: decodeSignerInput(s.raw)
-    }));
-
-    const paymentScript = {
-      type,
-      ...(type === "atLeast" ? { required: req } : {}),
-      scripts: decodedList.map(d => ({
-        type: "sig",
-        keyHash: d.decoded.paymentHash || `<SIGNER_${d.slot}_PAYMENT_KEYHASH>`
-      }))
-    };
-
-    const stakeScript = {
-      type,
-      ...(type === "atLeast" ? { required: req } : {}),
-      scripts: decodedList.map(d => ({
-        type: "sig",
-        keyHash: d.decoded.stakeHash || `<SIGNER_${d.slot}_STAKE_KEYHASH>`
-      }))
-    };
-
-    return {
-      schema: "cardano-treasury-multisig-recovery/v2",
-      exportedAt: new Date().toISOString(),
-      walletName: name,
-      network: net,
-      quorum: { required: req, total, rule: `${req}-of-${total}` },
-      signers: decodedList.map(d => ({
-        slot: d.slot,
-        name: d.name,
-        role: d.role,
-        addressOrInput: d.input || "PENDING",
-        paymentKeyHash: d.decoded.paymentHash || null,
-        stakeKeyHash: d.decoded.stakeHash || null
-      })),
-      paymentScript,
-      stakeScript,
-      decodedMeta: decodedList
-    };
-  }
-
-  function updateScript() {
-    const b = buildBundle();
-    const { required: m, total: n } = b.quorum;
-    const targetNet = elSNet.value;
-
-    const enterpriseCount = b.decodedMeta.filter(d => d.decoded.kind === "enterprise").length;
-    const netMismatchCount = b.decodedMeta.filter(d => d.decoded.network && d.decoded.network !== targetNet).length;
-    const errorCount = b.decodedMeta.filter(d => d.decoded.kind === "error").length;
-
-    let notices = [];
-    if (m <= 1) notices.push(`<div class="notice notice-fail"><strong>Unsafe quorum (${m}-of-${n}):</strong> Any single key can drain funds. Require M &gt;= 2.</div>`);
-    else if (m > n) notices.push(`<div class="notice notice-fail"><strong>Invalid quorum (${m}-of-${n}):</strong> Required signatures exceed signers.</div>`);
-    else if (m === n) notices.push(`<div class="notice notice-warn"><strong>Lockout risk (${m}-of-${n}):</strong> Zero redundancy — 1 lost key freezes funds. Prefer M &lt; N.</div>`);
-    else notices.push(`<div class="notice notice-pass"><strong>Resilient quorum (${m}-of-${n}):</strong> Requires ${m} approvals; tolerates ${n - m} unavailable signer(s).</div>`);
-
-    if (enterpriseCount > 0) notices.push(`<div class="notice notice-warn"><strong>${enterpriseCount} enterprise address(es) detected:</strong> Missing stake key — Mesh's Staking tab will stay hidden until replaced with full base addresses.</div>`);
-    if (netMismatchCount > 0) notices.push(`<div class="notice notice-fail"><strong>${netMismatchCount} signer address(es) do not match ${targetNet.toUpperCase()}.</strong></div>`);
-    if (errorCount > 0) notices.push(`<div class="notice notice-fail"><strong>${errorCount} signer input(s) failed Bech32 checksum validation.</strong></div>`);
-
-    elQNotice.innerHTML = notices.join("");
-    const activeObj = activeScriptTab === "stake" ? b.stakeScript : b.paymentScript;
-    elScriptOut.textContent = JSON.stringify(activeObj, null, 2);
-  }
-
-  document.getElementById("btn-add-signer").addEventListener("click", () => {
-    signers.push({ name: `Signer ${signers.length + 1}`, role: "Backup", raw: "" });
-    renderSigners();
-  });
-  elSName.addEventListener("input", updateScript);
-  elSReq.addEventListener("input", updateScript);
-  elSNet.addEventListener("change", renderSigners);
-
-  document.getElementById("btn-copy-json").addEventListener("click", async () => {
-    await navigator.clipboard.writeText(elScriptOut.textContent);
-    elSStatus.textContent = `Copied ${activeScriptTab}Script JSON.`;
-    setTimeout(() => { elSStatus.textContent = ""; }, 2200);
-  });
-
-  document.getElementById("btn-dl-bundle").addEventListener("click", () => {
-    const b = buildBundle();
-    const { decodedMeta, ...cleanBundle } = b;
-    const blob = new Blob([JSON.stringify(cleanBundle, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${b.walletName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-recovery-kit.json`;
-    a.click();
-    elSStatus.textContent = "Recovery kit downloaded (includes both paymentScript & stakeScript).";
-    setTimeout(() => { elSStatus.textContent = ""; }, 2600);
-  });
-
-  renderSigners();
-
-  // ---------------- HOW-TO GUIDE CHECKLIST ----------------
-  const PHASES = [
-    {
-      title: "Phase 1 · Signer Intake & Quorum",
-      time: "~15 min",
-      steps: [
-        { id: "p1_1", text: "Choose a resilient M-of-N quorum (2-of-3 under $500k; 3-of-5 for $500k+)", note: "Never use 1-of-N or N-of-N." },
-        { id: "p1_2", text: "Verify every signer's browser wallet (Eternl / Lace / Typhon) passes Mesh CIP-8 sign-in on Preprod", note: "Ledger/Trezor CIP-8 login is limited in Mesh — confirm before Mainnet." },
-        { id: "p1_3", text: "Collect full Cardano base addresses (addr1... WITH stake key) and validate them in §2 Script & Backup", note: "Reject payment-only enterprise addresses — they hide the Staking tab." }
-      ]
-    },
-    {
-      title: "Phase 2 · Mandatory Preprod Dress Rehearsal",
-      time: "~20 min",
-      steps: [
-        { id: "p2_1", text: "Switch wallets to Preprod → multisig.meshjs.dev → New Wallet → Save → Add signers → Signature Rule → Create", note: "Confirm every signer's Stake Key auto-populates in Step 2." },
-        { id: "p2_2", text: "Confirm Staking appears in the sidebar and fund with 50 tADA from the Preprod faucet", note: "If Staking is missing, a signer provided an enterprise address." },
-        { id: "p2_3", text: "Open Staking → select a Pool → select Auto-Abstain DRep → click RegisterAndDelegate → M-of-N sign & submit", note: "Staking Actions stays hidden until a Pool ID is selected first." },
-        { id: "p2_4", text: "Send a 5 tADA test payout via Build and test Import Wallet → Upload JSON", note: "Proves every signer can co-sign and guarantees zero platform lock-in." }
-      ]
-    },
-    {
-      title: "Phase 3 · Mainnet Deployment",
-      time: "~30 min",
-      steps: [
-        { id: "p3_1", text: "Switch wallets to Mainnet → create final wallet with verified addr1... base addresses and At Least rule", note: "Creation is permanent — double-check every signer before clicking Create." },
-        { id: "p3_2", text: "Fund the Mainnet multisig with 20 ADA operational buffer", note: "Covers 2 ADA refundable stake deposit, tx fees, and min-UTxO." },
-        { id: "p3_3", text: "Open Staking → select Pool → Auto-Abstain DRep → RegisterAndDelegate → M-of-N sign & submit", note: "Registers the stake1... reward credential required for CIP-1694 payouts." },
-        { id: "p3_4", text: "Enable Email Notifications on Wallet Overview (and optionally link Discord in /user) for all signers", note: "Prevents missed signature windows on milestone payouts." }
-      ]
-    },
-    {
-      title: "Phase 4 · Live Verification & Handoff",
-      time: "~15 min",
-      steps: [
-        { id: "p4_1", text: "Run §1 Verify on your Mainnet stake1... address and confirm zero FAIL gates", note: "Export the PDF Readiness Certificate and copy the live share link." },
-        { id: "p4_2", text: "Download Mesh backup JSON + Native Script CBOR + §2 Recovery Kit and distribute encrypted copies to signers", note: "Portable to Eternl, BroClan, or cardano-cli." },
-        { id: "p4_3", text: "Paste the verified stake1... reward address and live verification link into Ekklesia / GovTool", note: "After enactment, claim treasury funds via Staking → Withdrawal." }
-      ]
-    }
-  ];
-
-  const GUIDE_KEY = "cardanodefi_multisig_guide_v1";
-  let guideDone = JSON.parse(localStorage.getItem(GUIDE_KEY) || "{}");
-
-  function renderGuide() {
-    const all = PHASES.flatMap(p => p.steps);
-    const done = all.filter(s => guideDone[s.id]).length;
-    document.getElementById("g-fill").style.width = Math.round((done / all.length) * 100) + "%";
-    document.getElementById("g-text").textContent = `${done} / ${all.length}`;
-
-    document.getElementById("guide-phases").innerHTML = PHASES.map(p => `
-      <div class="phase-bar"><h3>${esc(p.title)}</h3><span>${esc(p.time)}</span></div>
-      <div>
-        ${p.steps.map(s => `
-          <label class="step-row ${guideDone[s.id] ? "done" : ""}">
-            <input type="checkbox" ${guideDone[s.id] ? "checked" : ""} data-sid="${s.id}">
-            <div>
-              <div class="step-title">${esc(s.text)}</div>
-              <div class="step-note">${esc(s.note)}</div>
-            </div>
-          </label>
-        `).join("")}
       </div>
-    `).join("");
+    </section>
+  </main>
 
-    document.querySelectorAll("[data-sid]").forEach(cb => {
-      cb.addEventListener("change", (e) => {
-        guideDone[e.target.dataset.sid] = e.target.checked;
-        localStorage.setItem(GUIDE_KEY, JSON.stringify(guideDone));
-        renderGuide();
-      });
-    });
-  }
-  document.getElementById("btn-reset-guide").addEventListener("click", () => {
-    guideDone = {};
-    localStorage.setItem(GUIDE_KEY, "{}");
-    renderGuide();
-  });
-  renderGuide();
+  <footer class="wrap no-print">
+    <span>Read-only · MIT open source</span>
+    <a class="footer-services" href="https://cardanodefi.io/#services">All services ↗</a>
+    <a href="https://api.koios.rest" target="_blank" rel="noopener">Koios API ↗</a>
+    <a href="https://github.com/iamwilco/cardano-treasury-multisig" target="_blank" rel="noopener">GitHub ↗</a>
+  </footer>
 
-  // ---------------- SHARE MODAL ----------------
-  const modal = document.getElementById("share-modal");
-  const shareUrlInput = document.getElementById("share-url-input");
-  const shareTitleEl = document.getElementById("share-card-title");
-  const shareStatus = document.getElementById("share-status");
-  const btnShareX = document.getElementById("btn-share-x");
-  const btnShareTg = document.getElementById("btn-share-tg");
-  const btnShareNative = document.getElementById("btn-share-native");
-
-  function openShareModal(useVerified) {
-    const base = window.location.protocol.startsWith("http")
-      ? `${window.location.origin}${window.location.pathname}`
-      : "https://multisig.cardanodefi.io/";
-
-    let shareUrl = base;
-    let shareText = "Cardano Treasury Multisig Toolkit — live CIP-1694 stake verification, Bech32 native-script builder & Mesh setup guide (MIT open source, zero custody):";
-    let cardTitle = "Cardano Treasury Multisig Toolkit — CIP-1694 Verifier & Setup Guide";
-
-    if (useVerified && lastVerifiedContext) {
-      const p = new URLSearchParams();
-      p.set("stake", lastVerifiedContext.stake);
-      p.set("net", lastVerifiedContext.net);
-      if (lastVerifiedContext.label) p.set("label", lastVerifiedContext.label);
-      shareUrl = `${base}?${p.toString()}#verify`;
-      shareText = `Live CIP-1694 Treasury Multisig Verification (${lastVerifiedContext.verdict}) for ${lastVerifiedContext.label}:`;
-      cardTitle = `${lastVerifiedContext.label} — Live CIP-1694 Audit (${lastVerifiedContext.verdict})`;
-    }
-
-    shareUrlInput.value = shareUrl;
-    shareTitleEl.textContent = cardTitle;
-    btnShareX.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
-    btnShareTg.href = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
-    btnShareNative.style.display = navigator.share ? "inline-flex" : "none";
-    shareStatus.textContent = "";
-    modal.classList.add("open");
-  }
-
-  document.getElementById("btn-open-share").addEventListener("click", () => openShareModal(!!lastVerifiedContext));
-  document.getElementById("btn-close-share").addEventListener("click", () => modal.classList.remove("open"));
-  modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") modal.classList.remove("open"); });
-
-  document.getElementById("btn-copy-share").addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrlInput.value);
-      shareStatus.textContent = "Copied.";
-    } catch {
-      shareUrlInput.select();
-      shareStatus.textContent = "Selected — press Cmd+C.";
-    }
-  });
-  btnShareNative.addEventListener("click", async () => {
-    try {
-      await navigator.share({ title: shareTitleEl.textContent, url: shareUrlInput.value });
-    } catch {}
-  });
-})();
-</script>
+  <dialog id="share-modal" aria-labelledby="share-title">
+    <div class="section-head"><h2 id="share-title">Share link</h2><button id="btn-close-share" aria-label="Close">×</button></div>
+    <img src="og-card.png" width="1200" height="630" alt="Cardano DeFi treasury multisig toolkit">
+    <h3 id="share-card-title"></h3>
+    <p id="share-note"></p>
+    <label for="share-url-input">Shareable URL</label>
+    <input id="share-url-input" type="text" class="mono" readonly>
+    <div class="actions">
+      <button class="btn primary" id="btn-copy-share">Copy link</button>
+      <button class="btn" id="btn-share-native" hidden>System share</button>
+      <a id="btn-share-x" target="_blank" rel="noopener">Post on X ↗</a>
+      <a id="btn-share-tg" target="_blank" rel="noopener">Telegram ↗</a>
+    </div>
+    <p class="status-msg" id="share-status" role="status"></p>
+  </dialog>
 </body>
 </html>
