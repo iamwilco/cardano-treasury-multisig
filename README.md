@@ -1,49 +1,47 @@
 # Cardano Treasury Multisig Toolkit
 
-Open-source, zero-custody CIP-1694 verification tool, portable native-script builder, and step-by-step setup guide for Cardano treasury multisig wallets.
+[Open the toolkit](https://multisig.cardanodefi.io/) to check a public Cardano treasury address, prepare a native multisig script or follow the setup checklist. The toolkit runs without a connected wallet and cannot sign or submit transactions.
 
-Designed for **Cardano treasury proposers, delivery administrators, and DReps** to verify on-chain payout readiness before governance submission — without connecting a wallet.
+## Workflows
 
-## What's Included
+- **[Verify](https://multisig.cardanodefi.io/#verify)** checks public mainnet or preprod address data through Koios. Supply a native script or supported backup to include a quorum check. Review the results before sharing a link or printing a report.
+- **[Script builder](https://multisig.cardanodefi.io/#script)** creates an M-of-N native script from public signer information. Review the threshold and export the recovery kit for offline storage.
+- **[Setup guide](https://multisig.cardanodefi.io/#guide)** walks through preprod testing and mainnet setup. A [standalone guide](docs/setup-guide.md) is also available.
+- **[Documentation](https://multisig.cardanodefi.io/#docs)** covers stake registration, native scripts, recovery and verification.
 
-- **Web App (`web/index.html`):** Zero-build interface with local fonts, styles and JavaScript in `web/assets/`. Live address lookups use the read-only Koios proxy in `web/api/koios.js`.
-  - **Verify:** Live read-only Koios audit across 7 CIP-1694 gates (network/prefix match, native-script quorum safety, on-chain stake registration, DRep delegation, SPO delegation, operational ADA buffer, reward account snapshot), shareable DRep verification URLs (`?stake=stake1...&net=mainnet`), and printable PDF Readiness Certificates.
-  - **Script builder:** Builds standard Cardano Layer-1 `M-of-N` native scripts with quorum safety checks (`1-of-N` and `N-of-N` guardrails) and downloadable offline recovery kits compatible with Mesh Multisig, Eternl, BroClan, and `cardano-cli`.
-  - **Setup guide:** Interactive Preprod → Mainnet checklist for Mesh Multisig (`multisig.meshjs.dev`), documenting exact UI steps and known gotchas.
-  - **Docs:** Stake registration, native scripts, recovery, privacy and CLI verification.
-- **CLI Verifier (`verify-multisig.mjs`):** Zero-dependency Node.js 18+ CLI running the same 7 live Koios checks and exporting printable HTML/PDF Readiness Certificates.
-- **Public Setup Guide (`docs/setup-guide.md`):** Standalone Markdown version of the Preprod → Mainnet runbook.
+## Data handling
 
-## Quick Start
+The hosted verifier sends public address queries through the [read-only proxy](web/api/koios.js) to Koios. The command-line verifier contacts Koios directly. The browser parses script files and generates recovery kits locally.
 
-### Run the Web App Locally
-For a static preview of the interface, script builder and guide, serve the web directory:
+Never enter seed phrases or private keys. Shared verification links can reveal a stake address and network. Keep wallet backups, recovery files and reports out of Git.
+
+## Run locally
+
+Serve the web interface with Python 3 from the repository root.
+
 ```sh
-python3 -m http.server 8001 --directory web
+python3 -m http.server 8001 --bind 127.0.0.1 --directory web
 ```
 
-Open [localhost:8001](http://localhost:8001/). A static server does not run the API. For live checks, use the [hosted toolkit](https://multisig.cardanodefi.io/) or run a local server that routes `/api/koios` to `web/api/koios.js`.
+Open [127.0.0.1:8001](http://127.0.0.1:8001/). The static server supports the builder and guides. Live verification requires the hosted app or a deployment that routes `/api/koios` to `web/api/koios.js`. For Vercel, set the project root to `web` and leave the build command empty.
 
-### Deploy to Vercel (e.g. `multisig.cardanodefi.io`)
-1. Push this repository to GitHub.
-2. Import the repository in Vercel and set **Root Directory** to `web` (Framework Preset: `Other`, Build Command: empty, Output Directory: `.`).
-3. Under **Project Settings → Domains**, add `multisig.cardanodefi.io` and configure the CNAME record (`multisig → cname.vercel-dns.com`) if DNS is managed externally.
+## Command-line verification
 
-### Run the CLI Verifier (Node 18+, Zero Dependencies)
+Use Node.js 18 or later. No package installation is required.
+
 ```sh
-node verify-multisig.mjs \
-  --stake stake1u... \
-  --script ./wallet-backup.json \
-  --client "2027 Core Treasury Proposal" \
-  --cert ./readiness-certificate.html
+node verify-multisig.mjs --help
 ```
 
-## Privacy & Security
+Set `STAKE_ADDRESS` to the public stake address you want to check. To include a local script and write a printable report, run the following from the repository root. This example keeps both files in the parent directory.
 
-- **Address lookups:** The hosted app sends public addresses to Koios through the read-only proxy. Script parsing and recovery kit generation run locally. The CLI queries Koios directly.
-- **Zero custody:** Never connects a wallet, never handles seed phrases or private keys, and never submits transactions.
-- **No tracking:** Zero analytics, zero cookies, zero server storage.
+```sh
+node verify-multisig.mjs --stake "$STAKE_ADDRESS" \
+  --script ../native-script.json --cert ../readiness-report.html
+```
+
+Omit `--script` to skip quorum analysis. Omit `--cert` for terminal output only.
 
 ## License
 
-MIT — see [LICENSE](./LICENSE). Source: [github.com/iamwilco/cardano-treasury-multisig](https://github.com/iamwilco/cardano-treasury-multisig).
+Project code is available under the [MIT License](LICENSE). See the bundled [Inter](web/assets/fonts/inter-LICENSE.txt) and [Geist Mono](web/assets/fonts/geist-mono-LICENSE.txt) licenses for font terms.
