@@ -24,6 +24,7 @@
     return res.json();
   }
 
+  const phone = window.matchMedia("(max-width: 720px)");
   const themeButton = document.getElementById("btn-theme");
   function setTheme(dark) {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -168,6 +169,49 @@
     return { kind: "error", error: "Paste addr1..., addr_test1..., stake1..., or 56-char hex keyHash" };
   }
 
+  // Only read on an explicit Paste press. Leave native paste available everywhere.
+  function addressField(input) {
+    input.setAttribute("autocorrect", "off");
+    input.enterKeyHint = "done";
+    if (!navigator.clipboard?.readText) return;
+    const wrap = document.createElement("div");
+    wrap.className = "address-field";
+    const action = document.createElement("button");
+    action.type = "button";
+    action.className = "phone-only text-btn";
+    const note = document.createElement("small");
+    note.setAttribute("role", "status");
+    input.replaceWith(wrap);
+    wrap.append(input, action, note);
+    const label = input.getAttribute("aria-label") || input.labels[0].textContent;
+    action.setAttribute("aria-label", "Paste into " + label);
+    action.textContent = "Paste";
+    input.addEventListener("input", () => { note.textContent = ""; });
+    action.addEventListener("click", async () => {
+      const previous = input.value;
+      let text;
+      try {
+        text = (await navigator.clipboard.readText()).trim();
+      } catch {
+        note.textContent = "Touch and hold the field to paste.";
+        input.focus();
+        return;
+      }
+      if (!input.isConnected || input.disabled || input.value !== previous) return;
+      const stake = /^stake(?:_test)?1[a-z0-9]+$/i.test(text);
+      const addr = /^addr(?:_test)?1[a-z0-9]+$/i.test(text);
+      const allowed = input.id === "v-stake" ? stake : input.id === "v-addr" ? addr :
+        stake || addr || /^[0-9a-f]{56}$/i.test(text);
+      if (!allowed) {
+        note.textContent = input.dataset.k ? "Copy a public address or a key hash." :
+          input.id === "v-stake" ? "Copy a stake address first." : "Copy a payment address first.";
+        return;
+      }
+      input.value = text;
+      input.dispatchEvent(new Event("input", {bubbles:true}));
+    });
+  }
+
   // ---------------- VERIFIER ----------------
   const elStake = document.getElementById("v-stake");
   const elAddr = document.getElementById("v-addr");
@@ -185,6 +229,8 @@
     if (sample.startsWith("stake_test1") || sample.startsWith("addr_test1")) elNet.value = "preprod";
     else if (sample.startsWith("stake1") || sample.startsWith("addr1")) elNet.value = "mainnet";
   }
+  addressField(elStake);
+  addressField(elAddr);
   elStake.addEventListener("input", autoDetectNet);
   elAddr.addEventListener("input", autoDetectNet);
 
@@ -530,6 +576,7 @@
       </div>`;
     }).join("");
 
+    elSigners.querySelectorAll("[data-k=raw]").forEach(addressField);
     elSigners.querySelectorAll("input,select").forEach(el => {
       el.addEventListener("input", (e) => {
         const idx = Number(e.target.dataset.i);
@@ -542,7 +589,9 @@
     elSigners.querySelectorAll("[data-rm]").forEach(btn => {
       btn.addEventListener("click", () => {
         if (signers.length <= 2) return;
-        signers.splice(Number(btn.dataset.rm), 1);
+        const index = Number(btn.dataset.rm);
+        if (phone.matches && signers[index].raw.trim() && !window.confirm("Remove this signer and their entered address or key hash?")) return;
+        signers.splice(index, 1);
         renderSigners();
       });
     });
@@ -629,9 +678,19 @@
     }
   }
 
+  document.getElementById("btn-preview").addEventListener("click", () => {
+    document.querySelector(".preview").scrollIntoView();
+  });
   document.getElementById("btn-add-signer").addEventListener("click", () => {
     signers.push({ name: `Signer ${signers.length + 1}`, role: "Backup", raw: "" });
     renderSigners();
+    if (phone.matches) {
+      const added = elSigners.lastElementChild;
+      const name = added.querySelector("[data-k=name]");
+      name.focus({preventScroll:true});
+      name.select();
+      added.scrollIntoView({block:"center"});
+    }
   });
   elSName.addEventListener("input", updateScript);
   elSReq.addEventListener("input", updateScript);
@@ -711,9 +770,27 @@
   document.getElementById("phase-links").innerHTML = PHASES.map((p,i) =>
     `<a href="#phase-${i+1}">${esc(p.title)}</a>`).join("") + '<a href="#screens">Mesh screen reference</a>';
 
+  const chooser = document.getElementById("choose-phase");
+  const nextStep = document.getElementById("next-step");
+  chooser.innerHTML = '<option value="" disabled selected>Jump to phase</option>' +
+    PHASES.map((phase,i) => `<option value="phase-${i+1}">${esc(phase.title)}</option>`).join("") +
+    '<option value="screens">Mesh screen reference</option>';
+  chooser.addEventListener("change", () => {
+    document.getElementById(chooser.value).scrollIntoView();
+    chooser.value = "";
+  });
+  nextStep.addEventListener("click", () => {
+    const next = document.querySelector("[data-sid]:not(:checked)");
+    if (!next) return;
+    next.focus({preventScroll:true});
+    next.closest(".step-row").scrollIntoView({block:"center"});
+  });
   function renderGuide() {
     const all = PHASES.flatMap(p => p.steps);
     const done = all.filter(s => guideDone[s.id]).length;
+    chooser.options[0].textContent = `Phases · ${done}/${all.length}`;
+    nextStep.disabled = done === all.length;
+    nextStep.textContent = nextStep.disabled ? "Complete" : "Next step →";
     document.getElementById("g-fill").style.width = Math.round((done / all.length) * 100) + "%";
     document.getElementById("g-text").textContent = `${done} / ${all.length}`;
 
@@ -743,6 +820,7 @@
     });
   }
   document.getElementById("btn-reset-guide").addEventListener("click", () => {
+    if (phone.matches && Object.values(guideDone).some(Boolean) && !window.confirm("Clear all completed steps on this device?")) return;
     guideDone = {};
     try { localStorage.setItem(GUIDE_KEY, "{}"); } catch {}
     renderGuide();

@@ -309,3 +309,43 @@ dialog a{color:var(--blue)}
   tr{display:table-row;break-inside:avoid}
   td,th{display:table-cell;font-size:9pt;padding:6pt 4pt;border-bottom:1px solid var(--rule)}
 }
+
+.address-field{display:contents}
+.phone-only,.address-field small{display:none}
+@media screen and (max-width:720px){
+  header{padding-block:6px;gap:0 10px}
+  .brand{font-size:clamp(17px,5vw,22px);gap:10px}
+  .brand::before{width:46px}
+  #btn-theme,#btn-open-share,.text-btn,.seg button,#btn-close-share{min-height:44px}
+  #btn-theme,#btn-close-share{min-width:44px;border:0;padding:0;margin-right:-8px}
+  #brand-link{font-size:13px}
+  .phone-only{display:flex}
+  .address-field{display:block;position:relative;min-width:0}
+  .address-field input[type=text]{padding-right:70px}
+  .address-field .text-btn{position:absolute;right:1px;top:1px;min-width:64px;font-size:13px;font-weight:530}
+  .address-field small:not(:empty){display:block;color:var(--warn);margin-top:5px}
+  .signer-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 44px;gap:8px}
+  .signer-grid .address-field{grid-column:1/-1;grid-row:2}
+  .signer-grid :is(input[type=text],select),.signer-grid button.rm-btn{height:46px}
+  .signer-grid .address-field input[type=text]{height:46px;padding-right:70px}
+  .signer-title,.guide-tools{position:sticky;top:48px;z-index:3;align-items:center;background:var(--bg);border-bottom:1px solid var(--rule);padding-block:4px}
+  .signer-title{margin-top:18px}
+  #btn-preview{margin-left:auto;margin-right:6px}
+  .guide-tools{justify-content:space-between;gap:10px}
+  .guide-tools select{width:58%;height:44px;font-size:16px}
+  .step-row input{width:22px;height:22px;margin:1px 0 0}
+  #guide-phases{padding-top:17px}
+  #view-guide .reading>div{margin-top:16px;padding-top:0}
+  #view-guide .index{display:none}
+  #view-guide .reading aside .external{display:inline-flex;align-items:center;min-height:44px}
+  .phase-bar,.reading .screens,.signer-row,.preview{scroll-margin-top:116px}
+  .step-row:focus-within{background:var(--hover)}
+  .btn{min-height:44px}
+  .signer-title button{font-size:14px}
+}
+@media screen and (max-width:365px){
+  .signer-title button{font-size:13px}
+  .signer-title h2{font-size:17px}
+  #btn-preview{margin-right:0}
+  .signer-grid select{padding-right:22px;background-position:calc(100% - 12px) center,calc(100% - 7px) center}
+}

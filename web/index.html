@@ -138,9 +138,10 @@
           <div class="wallet-fields">
             <div><label for="s-name">Wallet name</label><input id="s-name" type="text" value="Cardano Treasury Multisig"></div>
             <div><label for="s-net">Network</label><select id="s-net"><option value="mainnet">Mainnet</option><option value="preprod">Preprod</option></select></div>
-            <div><label for="s-req">Approvals</label><input id="s-req" class="mono" type="number" min="1" max="15" value="3" aria-label="Required approvals"></div>
+            <div><label for="s-req">Approvals</label><input id="s-req" inputmode="numeric" class="mono" type="number" min="1" max="15" value="3" aria-label="Required approvals"></div>
           </div>
           <div class="section-head signer-title"><h2>Signers <span class="mono" id="signer-count"></span></h2>
+            <button id="btn-preview" class="text-btn phone-only">Preview ↓</button>
             <button id="btn-add-signer" class="text-btn">+ Add signer</button>
           </div>
           <p class="help">Enter a base address, stake address or 56-character hexadecimal key hash. Never enter a seed phrase or private key.</p>
@@ -178,6 +179,10 @@
           <a class="external" href="https://multisig.meshjs.dev/" target="_blank" rel="noopener">Mesh Multisig ↗</a>
         </aside>
         <div>
+          <div class="phone-only guide-tools">
+            <select id="choose-phase" aria-label="Jump to a setup phase"></select>
+            <button class="text-btn" id="next-step">Next step ↓</button>
+          </div>
           <div id="guide-phases"></div>
           <section id="screens" class="screens">
             <h2>Mesh screen reference</h2>
